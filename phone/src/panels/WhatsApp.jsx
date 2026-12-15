@@ -1,29 +1,38 @@
 import { useState } from 'react'
+import { X } from 'lucide-react'
+import Dialog from '../Dialog'
 
 const clock = (time) => new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-function Message({ message }) {
-  const [open, setOpen] = useState(false) // long messages show two lines until tapped
-  return (
-    <li>
-      <button className="message-row" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <strong>{message.sender}{message.group && <span>{message.group}</span>}</strong>
-        <time>{clock(message.time)}</time>
-        <p>{message.text}</p>
-      </button>
-    </li>
-  )
-}
-
 export default function WhatsApp({ state, send }) {
   const { messages = [], unread, needsAccess } = state
+  // Keep the message itself, so it stays open even if it's cleared on the Mac.
+  const [reading, setReading] = useState(null)
+  const dismiss = (message) => send('whatsapp', 'dismiss', message.id)
+
   return (
     <section className="glass messages" aria-label="WhatsApp notifications">
       <h2>WhatsApp{unread > 0 && <span className="badge">{unread}</span>}
-        {messages.length > 0 && <button className="clear" onClick={() => send('whatsapp', 'clear')}>Clear</button>}</h2>
+        {messages.length > 0 && <button className="clear" onClick={() => send('whatsapp', 'clear')}>Clear all</button>}</h2>
       {needsAccess ? <p className="quiet">To see messages, give Sidedeck Full Disk Access on your Mac, then restart it.</p>
-        : messages.length ? <ul>{messages.map((m) => <Message key={m.id} message={m} />)}</ul>
-        : <p className="quiet">No new messages</p>}
+        : messages.length ? (
+          <ul>{messages.map((m) => (
+            <li key={m.id}>
+              <button className="message-row" onClick={() => setReading(m)}>
+                <strong>{m.sender}{m.group && <span>{m.group}</span>}</strong>
+                <time>{clock(m.time)}</time>
+                <p>{m.text}</p>
+              </button>
+              <button className="icon-button dismiss" aria-label={`Clear message from ${m.sender}`} onClick={() => dismiss(m)}><X size={17} /></button>
+            </li>))}</ul>
+        ) : <p className="quiet">No new messages</p>}
+      {reading && (
+        <Dialog title={reading.group ? `${reading.sender}, ${reading.group}` : reading.sender} close={() => setReading(null)}
+          actions={<button className="text-button" onClick={() => { dismiss(reading); setReading(null) }}>Clear</button>}>
+          <time>{clock(reading.time)}</time>
+          <p className="full-text">{reading.text}</p>
+        </Dialog>
+      )}
     </section>
   )
 }

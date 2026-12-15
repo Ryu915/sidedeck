@@ -5,22 +5,26 @@ the entries that belong to WhatsApp, and never writes to it. Messages show up
 only if WhatsApp notifications are on and haven't been cleared on the Mac.
 """
 
+import json
 import plistlib
 import sqlite3
 from pathlib import Path
 
+from config import DATA
 from mac import MacError, run_applescript
-from plugins.base import Plugin
+from plugins.base import Plugin, to_int
 
 DATABASE = Path.home() / "Library/Group Containers/group.com.apple.usernoted/db2/db"
 APP_ID = "net.whatsapp.whatsapp"
-LIMIT = 20
+LIMIT = 20  # how many the phone shows
+SCAN = 300  # how many recent ones to look through
+HIDDEN_FILE = DATA / "hidden.json"
 APPLE_EPOCH = 978_307_200  # Apple counts seconds from 2001, everyone else from 1970
 
 QUERY = """
 SELECT record.rec_id, record.data, record.delivered_date
 FROM record JOIN app ON app.app_id = record.app_id
-WHERE lower(app.identifier) = ? AND record.delivered_date > ?
+WHERE lower(app.identifier) = ?
 ORDER BY record.delivered_date DESC LIMIT ?
 """
 
@@ -59,16 +63,30 @@ class WhatsApp(Plugin):
     name = "whatsapp"
     interval = 3.0
 
-    def __init__(self, database: Path = DATABASE) -> None:
+    def __init__(self, database: Path = DATABASE, hidden_file: Path = HIDDEN_FILE) -> None:
         super().__init__()
         self.database = database
-        self.cleared_at = 0.0
-        self.newest = 0.0
-        self.actions = {"clear": lambda _: self.clear()}
+        self.hidden_file = hidden_file
+        self.shown: list[int] = []
+        # Only notification numbers are remembered, never what the messages say.
+        self.hidden: list[int] = self.load_hidden()
+        self.actions = {
+            "clear": lambda _: self.hide(self.shown),
+            "dismiss": lambda value: self.hide([to_int(value, 0, 2**63 - 1)]),
+        }
 
-    def clear(self) -> None:
-        """Hide what's on the phone now. The Mac's own notifications stay."""
-        self.cleared_at = self.newest
+    def load_hidden(self) -> list[int]:
+        try:
+            return [int(n) for n in json.loads(self.hidden_file.read_text())]
+        except (OSError, ValueError, TypeError):
+            return []  # no file yet, or it's damaged
+
+    def hide(self, ids: list[int]) -> None:
+        """Hide these on the phone, even after a restart. The Mac's copies stay."""
+        new = [n for n in ids if n not in self.hidden]
+        self.hidden = (self.hidden + new)[-SCAN:]
+        self.hidden_file.parent.mkdir(parents=True, exist_ok=True)
+        self.hidden_file.write_text(json.dumps(self.hidden))
 
     def state(self) -> dict:
         try:
@@ -82,12 +100,13 @@ class WhatsApp(Plugin):
         # mode=ro opens the database read-only, so this can't change it.
         connection = sqlite3.connect(f"{self.database.as_uri()}?mode=ro", uri=True, timeout=1)
         try:
-            rows = connection.execute(QUERY, (APP_ID, self.cleared_at, LIMIT)).fetchall()
+            rows = connection.execute(QUERY, (APP_ID, SCAN)).fetchall()
         finally:
             connection.close()
-        if rows:
-            self.newest = rows[0][2]
-        return [m for row in rows if (m := parse_notification(*row))]
+        hidden = set(self.hidden)
+        found = [m for row in rows if row[0] not in hidden and (m := parse_notification(*row))]
+        self.shown = [m["id"] for m in found]
+        return found[:LIMIT]
 
     def unread(self) -> int | None:
         """The number on WhatsApp's Dock icon, or None if it can't be read."""
