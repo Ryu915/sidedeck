@@ -1,0 +1,53 @@
+"""Tests saving settings, and that only this Mac can change them."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from config import Settings
+from main import PORT, create_app
+from plugins.look import Look
+
+MAC = ("127.0.0.1", 5000)
+URL = f"http://127.0.0.1:{PORT}"
+
+
+@pytest.fixture
+def settings(tmp_path):
+    return Settings(tmp_path / "config.json")
+
+
+def test_saved_settings_survive_a_restart(settings):
+    settings.save({"apps": ["Notion", "Notion"], "iconSize": 50})
+    again = Settings(settings.path)
+    assert again.values["apps"] == ["Notion"]
+    assert again.values["iconSize"] == 50
+
+
+@pytest.mark.parametrize("bad", [
+    {"iconSize": 500}, {"iconSize": "big"}, {"accent": "red; }"}, {"apps": ["../x"]}, {"panels": 1},
+])
+def test_bad_settings_are_refused_and_nothing_changes(settings, bad):
+    before = settings.values
+    with pytest.raises(ValueError):
+        settings.save(bad)
+    assert settings.values == before and not settings.path.exists()
+
+
+def test_mac_can_save(settings):
+    app = create_app([Look(settings)], "t", settings)
+    with TestClient(app, base_url=URL, client=MAC) as client:
+        assert client.put("/api/settings", json={"iconSize": 60}).status_code == 200
+        assert client.put("/api/settings", json={"iconSize": 1}).status_code == 422
+    assert settings.values["iconSize"] == 60
+
+
+@pytest.mark.parametrize("base_url, client", [
+    (URL, ("192.168.1.9", 5000)),        # another device
+    ("http://evil.example", MAC),        # DNS rebinding
+])
+def test_others_cannot_see_or_change_settings(settings, base_url, client):
+    app = create_app([Look(settings)], "t", settings)
+    with TestClient(app, base_url=base_url, client=client) as c:
+        assert c.get("/api/settings").status_code == 403
+        assert c.put("/api/settings", json={"iconSize": 60}).status_code == 403
+    assert settings.values["iconSize"] == 40

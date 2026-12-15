@@ -4,24 +4,26 @@ import plistlib
 import subprocess
 from pathlib import Path
 
-from config import DATA
+from config import APP_FOLDERS, DATA, Settings
 from mac import open_app
 from plugins.base import Plugin
-
-APP_FOLDERS = [Path("/Applications"), Path("/System/Applications"), Path.home() / "Applications"]
 
 
 class Launcher(Plugin):
     name = "launcher"
     interval = 5.0
 
-    def __init__(self, apps: list[str]) -> None:
+    def __init__(self, settings: Settings) -> None:
         super().__init__()
-        self.apps = apps
+        self.settings = settings
         self.actions = {"open": self.open}
 
+    @property
+    def apps(self) -> list[str]:
+        return self.settings.values["apps"]
+
     def open(self, value) -> None:
-        # Only apps from your config can be opened, whatever the phone sends.
+        # Only apps from your settings can be opened, whatever the phone sends.
         if value not in self.apps:
             raise ValueError("That app isn't on your list")
         open_app(value)
@@ -33,6 +35,10 @@ class Launcher(Plugin):
         """Copy the app's own icon to a PNG once, then reuse it."""
         if app not in self.apps:
             return None
+        return self.make_icon(app)
+
+    @staticmethod
+    def make_icon(app: str) -> Path | None:
         png = DATA / "icons" / f"{app}.png"
         if png.exists():
             return png

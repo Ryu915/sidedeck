@@ -8,16 +8,17 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 import autostart
-from config import load_config
+from config import Settings, installed_apps
 from mac import MacError
 from pairing import get_token, is_valid, print_qr, reset_token
 from plugins.base import Plugin
 from plugins.launcher import Launcher
+from plugins.look import Look
 from plugins.media import Media
 from plugins.spotify import Spotify
 from plugins.stats import Stats
@@ -29,7 +30,18 @@ PHONE_APP = Path(__file__).parent.parent / "phone" / "dist"
 NOT_PAIRED = 4401  # our own close code; 4000-4999 is reserved for apps
 
 
-def create_app(plugins: list[Plugin], token: str) -> FastAPI:
+def mac_only(request: Request) -> None:
+    """Allow settings to be changed only from a browser on this Mac.
+
+    The address check blocks other devices. The Host check blocks a trick called
+    DNS rebinding, where a website makes its own name point at your computer.
+    """
+    local = request.client and request.client.host == "127.0.0.1"
+    if not local or request.headers.get("host") != f"127.0.0.1:{PORT}":
+        raise HTTPException(403, f"Open http://127.0.0.1:{PORT}/settings on your Mac")
+
+
+def create_app(plugins: list[Plugin], token: str, settings: Settings | None = None) -> FastAPI:
     by_name = {p.name: p for p in plugins}
     phones: set[WebSocket] = set()  # every phone that has passed pairing
 
@@ -110,6 +122,35 @@ def create_app(plugins: list[Plugin], token: str) -> FastAPI:
             raise HTTPException(404)
         return FileResponse(path)
 
+    if settings:
+        @app.get("/settings", dependencies=[Depends(mac_only)])
+        def settings_page() -> FileResponse:
+            return FileResponse(PHONE_APP / "index.html")
+
+        @app.get("/api/settings", dependencies=[Depends(mac_only)])
+        def read_settings() -> dict:
+            return {"settings": settings.values, "installed": installed_apps()}
+
+        # Browsers won't let another website send a PUT here without permission,
+        # and this server never gives it. That stops cross-site requests.
+        @app.put("/api/settings", dependencies=[Depends(mac_only)])
+        async def save_settings(new: dict = Body()) -> dict:
+            try:
+                settings.save(new)
+            except ValueError as error:
+                raise HTTPException(422, str(error))
+            for name in ("look", "launcher"):
+                if name in by_name:
+                    await broadcast(by_name[name])  # phones update straight away
+            return settings.values
+
+        @app.get("/api/icon/{name}", dependencies=[Depends(mac_only)])
+        def any_icon(name: str) -> FileResponse:
+            path = Launcher.make_icon(name) if name in installed_apps() else None
+            if not path:
+                raise HTTPException(404)
+            return FileResponse(path)
+
     if PHONE_APP.exists():  # the built React app; must come after the routes above
         app.mount("/", StaticFiles(directory=PHONE_APP, html=True))
     return app
@@ -153,18 +194,20 @@ def main() -> None:
             return
         sys.exit("Sidedeck is already running. To show the pairing code, add --qr")
 
-    config = load_config()
+    settings = Settings()
     plugins = [
+        Look(settings),
         Spotify(),
         System(),
         Media(),
         Stats(),
         WhatsApp(),
-        Launcher(config["apps"]),
+        Launcher(settings),
     ]
     if sys.stdout.isatty():  # in the background, the code would leak the token into a log
         print_qr(PORT, args.by_name)
-    uvicorn.run(create_app(plugins, get_token()), host="0.0.0.0", port=PORT, log_level="warning")
+        print(f"Choose apps and colours: http://127.0.0.1:{PORT}/settings\n")
+    uvicorn.run(create_app(plugins, get_token(), settings), host="0.0.0.0", port=PORT, log_level="warning")
 
 
 if __name__ == "__main__":

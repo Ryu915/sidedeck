@@ -1,16 +1,55 @@
-"""Reads your personal settings: which apps get an icon, and favourite chats."""
+"""Your settings. They're edited on the Mac at /settings and saved in config.json."""
 
 import json
+import re
 from pathlib import Path
 
 HERE = Path(__file__).parent
 DATA = HERE / "data"  # created at runtime and ignored by Git
+APP_FOLDERS = [
+    Path("/Applications"),
+    Path("/Applications/Utilities"),
+    Path("/System/Applications"),
+    Path("/System/Applications/Utilities"),
+    Path.home() / "Applications",
+]
 
 
-def load_config() -> dict:
-    """Use config.json if it exists. Otherwise fall back to the default apps."""
-    path = HERE / "config.json"
-    if path.exists():
-        return json.loads(path.read_text())
-    example = json.loads((HERE / "config.example.json").read_text())
-    return {"apps": example["apps"], "chats": []}
+def installed_apps() -> list[str]:
+    names = {app.stem for folder in APP_FOLDERS for app in folder.glob("*.app")}
+    return sorted(names, key=str.lower)
+
+
+def check(new: dict, defaults: dict) -> dict:
+    """Return clean settings, or raise ValueError. Never trust input, even your own."""
+    settings = {**defaults, **{k: v for k, v in new.items() if k in defaults}}
+    apps, size, panels = settings["apps"], settings["iconSize"], settings["panels"]
+    if not isinstance(apps, list) or not all(isinstance(a, str) and "/" not in a for a in apps):
+        raise ValueError("Apps must be a list of names")
+    if isinstance(size, bool) or not isinstance(size, int) or not 28 <= size <= 72:
+        raise ValueError("Icon size must be from 28 to 72")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(settings["accent"])):
+        raise ValueError("Accent must be a colour like #a9c8ff")
+    if not isinstance(panels, dict):
+        raise ValueError("Panels must be on or off")
+    return {
+        "apps": list(dict.fromkeys(apps)),  # removes repeats and keeps the order
+        "iconSize": size,
+        "showNames": bool(settings["showNames"]),
+        "accent": settings["accent"],
+        "panels": {name: bool(panels.get(name, True)) for name in defaults["panels"]},
+    }
+
+
+class Settings:
+    """Shared by the plug-ins, so a saved change applies without a restart."""
+
+    def __init__(self, path: Path = HERE / "config.json") -> None:
+        self.path = path
+        self.defaults = json.loads((HERE / "config.example.json").read_text())
+        saved = json.loads(path.read_text()) if path.exists() else {}
+        self.values = check(saved, self.defaults)
+
+    def save(self, new: dict) -> None:
+        self.values = check(new, self.defaults)
+        self.path.write_text(json.dumps(self.values, indent=2) + "\n")
