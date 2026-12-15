@@ -9,6 +9,9 @@ Not affiliated with Spotify or WhatsApp.
 
 - Play, pause, skip, seek, volume, shuffle and repeat for the Spotify desktop app
 - Live song title, artist and cover
+- Mac volume, mute, lock, screen off and screenshots
+- Media keys for other apps, such as YouTube in a browser
+- Live CPU, memory, storage, battery and network figures
 - Open favourite WhatsApp chats on the Mac, and see the unread count
 - Open chosen Mac apps with one tap
 - Pair by QR code, and reconnect automatically
@@ -27,7 +30,19 @@ cd ../server && uv run main.py
 ```
 
 Scan the QR code with the phone. macOS asks for permission to control Spotify the first time.
-For the WhatsApp unread count, allow your terminal under System Settings > Privacy & Security > Accessibility.
+The WhatsApp unread count, Lock and media keys need Accessibility permission. Screenshots need Screen Recording.
+Both are under System Settings > Privacy & Security.
+
+## Start at login
+
+```sh
+uv run main.py --install      # start now and at every login
+uv run main.py --uninstall    # undo it
+uv run main.py --qr           # show the pairing code again
+```
+
+Add `--by-name` to pair using the Mac's name instead of its Wi-Fi address, so a new address doesn't break pairing.
+This needs a phone that can look up `.local` names.
 
 ## Choose your apps and chats
 

@@ -27,6 +27,7 @@ phone (React)  <-- WebSocket over Wi-Fi -->  main.py  -->  plug-in  -->  mac.py 
 | Phone to Mac | `{"app": "spotify", "action": "volume", "value": 40}` | Do this |
 | Mac to phone | `{"type": "state", "app": "spotify", "state": {...}}` | Show this |
 | Mac to phone | `{"type": "error", "message": "..."}` | That didn't work |
+| Mac to phone | `{"type": "notice", "message": "..."}` | Confirmation, such as "screenshot saved" |
 
 ## Why it's built this way
 
@@ -56,6 +57,16 @@ A new app is a new file plus one line in `main()`. Existing code doesn't change.
 **Why doesn't the phone update its buttons immediately?**
 The Mac holds the true state. If the phone guessed and the action failed, it would show something false.
 The server sends fresh state right after each action, so the delay is short.
+
+**How does it start at login?**
+`--install` writes a small settings file to `~/Library/LaunchAgents`. macOS's service manager, launchd, reads it,
+starts the server at login and restarts it after a crash. The QR code is never printed there, because the log would then contain the token.
+
+**How can the phone find the Mac after its address changes?**
+Macs announce a name ending in `.local` on the network, using a system called mDNS or Bonjour. `--by-name` puts that name in the QR code.
+
+**How are CPU and network speed measured?**
+Both compare two readings. Network speed is bytes now, minus bytes last time, divided by the seconds in between.
 
 ## Security
 
