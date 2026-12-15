@@ -70,3 +70,22 @@ def take_screenshot() -> Path:
     path = folder / f"Screenshot {datetime.now():%Y-%m-%d %H.%M.%S}.png"
     _run(["screencapture", "-x", str(path)])  # -x means no shutter sound
     return path
+
+
+def press_media_key(code: int) -> None:
+    """Press a media key, such as Play on the top row of the keyboard."""
+    import AppKit
+    import Quartz
+
+    # Without permission macOS ignores the key press silently, so check first.
+    if not Quartz.CGPreflightPostEventAccess():
+        Quartz.CGRequestPostEventAccess()
+        raise MacError(NEEDS_ACCESSIBILITY)
+    for phase in (0xA, 0xB):  # key down, then key up
+        event = AppKit.NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(
+            AppKit.NSEventTypeSystemDefined, (0, 0), phase << 8, 0, 0, None,
+            8,  # subtype 8 means "media key"
+            (code << 16) | (phase << 8),  # which key, and whether it's down or up
+            -1,
+        )
+        Quartz.CGEventPost(Quartz.kCGHIDEventTap, event.CGEvent())
