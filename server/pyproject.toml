@@ -3,7 +3,12 @@ name = "sidedeck-server"
 version = "0.1.0"
 description = "Mac helper that lets a paired phone control chosen apps"
 requires-python = ">=3.13"
-dependencies = ["fastapi", "uvicorn[standard]", "qrcode"]
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "qrcode",
+    "pyobjc-framework-quartz>=13.1 ; sys_platform == 'darwin'",
+]
 
 [dependency-groups]
 dev = ["pytest", "httpx2"]

@@ -1,10 +1,11 @@
 import { useRemote } from './useRemote'
 import Spotify from './panels/Spotify'
+import System from './panels/System'
 import WhatsApp from './panels/WhatsApp'
 import Launcher from './panels/Launcher'
 
 export default function App() {
-  const { paired, connected, apps, error, send } = useRemote()
+  const { paired, connected, apps, notice, send } = useRemote()
 
   if (!paired) {
     return (
@@ -29,11 +30,12 @@ export default function App() {
       <div className="panels" inert={!connected}>
         {apps.spotify && <Spotify state={apps.spotify} send={send} />}
         <div className="side">
+          {apps.system && <System state={apps.system} send={send} />}
           {apps.whatsapp && <WhatsApp state={apps.whatsapp} send={send} />}
           {apps.launcher && <Launcher state={apps.launcher} send={send} />}
         </div>
       </div>
-      {error && <p className="toast" role="alert">{error}</p>}
+      {notice && <p className="toast" role="status">{notice}</p>}
     </main>
   )
 }

@@ -2,7 +2,7 @@
 
 import pytest
 
-from plugins import launcher, spotify, whatsapp
+from plugins import launcher, spotify, system, whatsapp
 
 
 def test_spotify_state_is_parsed():
@@ -54,3 +54,15 @@ def test_whatsapp_keeps_numbers_on_the_mac(monkeypatch):
     plugin.actions["open_chat"]("Sam")
     assert opened == ["whatsapp://send?phone=1555123"]
     assert plugin.state() == {"chats": ["Sam"], "unread": 3}
+
+
+def test_mac_volume_is_parsed():
+    assert system.parse_volume("55,false") == {"volume": 55, "muted": False}
+    assert system.parse_volume("missing value,true") == {"volume": None, "muted": True}
+
+
+def test_mac_volume_stays_in_range(monkeypatch):
+    calls = []
+    monkeypatch.setattr(system, "run_applescript", lambda *args: calls.append(args))
+    system.System().actions["volume"](250)
+    assert calls[0][1] == "100"

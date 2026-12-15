@@ -19,7 +19,7 @@ export function useRemote() {
   const [token, setToken] = useState(loadToken)
   const [connected, setConnected] = useState(false)
   const [apps, setApps] = useState({}) // e.g. { spotify: {...}, whatsapp: {...} }
-  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('') // an error or a short confirmation
   const socketRef = useRef(null)
 
   // Scanning a new code while the page is already open only changes the hash.
@@ -57,8 +57,8 @@ export function useRemote() {
           delay = 1000
           // receivedAt lets the progress bar move smoothly between updates.
           setApps((old) => ({ ...old, [message.app]: { ...message.state, receivedAt: Date.now() } }))
-        } else if (message.type === 'error') {
-          setError(message.message)
+        } else {
+          setNotice(message.message)
         }
       }
       socket.onclose = (event) => {
@@ -99,15 +99,15 @@ export function useRemote() {
   }, [token])
 
   useEffect(() => {
-    if (!error) return
-    const timer = setTimeout(() => setError(''), 4000)
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(''), 5000)
     return () => clearTimeout(timer)
-  }, [error])
+  }, [notice])
 
   const send = useCallback((app, action, value = null) => {
     const socket = socketRef.current
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ app, action, value }))
   }, [])
 
-  return { paired: Boolean(token), connected, apps, error, send }
+  return { paired: Boolean(token), connected, apps, notice, send }
 }
