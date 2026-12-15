@@ -1,6 +1,7 @@
 import { useRemote } from './useRemote'
 import Spotify from './panels/Spotify'
 import System from './panels/System'
+import Stats from './panels/Stats'
 import WhatsApp from './panels/WhatsApp'
 import Launcher from './panels/Launcher'
 
@@ -31,6 +32,7 @@ export default function App() {
         {apps.spotify && <Spotify state={apps.spotify} send={send} />}
         <div className="side">
           {apps.system && <System state={apps.system} send={send} />}
+          {apps.stats && <Stats state={apps.stats} />}
           {apps.whatsapp && <WhatsApp state={apps.whatsapp} send={send} />}
           {apps.launcher && <Launcher state={apps.launcher} send={send} />}
         </div>

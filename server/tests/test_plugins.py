@@ -2,7 +2,7 @@
 
 import pytest
 
-from plugins import launcher, spotify, system, whatsapp
+from plugins import launcher, spotify, stats, system, whatsapp
 
 
 def test_spotify_state_is_parsed():
@@ -66,3 +66,13 @@ def test_mac_volume_stays_in_range(monkeypatch):
     monkeypatch.setattr(system, "run_applescript", lambda *args: calls.append(args))
     system.System().actions["volume"](250)
     assert calls[0][1] == "100"
+
+
+def test_network_speed():
+    assert stats.Stats.speed(3000, 1000, 2) == 1000
+    assert stats.Stats.speed(0, 5000, 2) == 0  # the counter restarted
+
+
+def test_stats_are_percentages():
+    state = stats.Stats().state()
+    assert all(0 <= state[key] <= 100 for key in ("cpu", "memory", "disk"))

@@ -50,6 +50,13 @@ input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; backgroun
 input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--text); }
 
 .side { display: grid; gap: 24px; align-content: end; }
+.net { margin-left: auto; font-size: .85rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
+.stat { display: grid; align-content: start; gap: 4px; font-variant-numeric: tabular-nums; }
+.stat span, .stat small { color: var(--quiet); font-size: .78rem; }
+.stat strong { font-size: 1.3rem; line-height: 1.1; }
+.bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
 .badge { background: var(--accent); color: #0b1420; border-radius: 8px; padding: 2px 8px; font-size: .85rem; }
 .chats { display: flex; flex-wrap: wrap; gap: 10px; }
 .chats button { background: var(--surface); min-height: 48px; padding: 0 18px; border-radius: 12px; }

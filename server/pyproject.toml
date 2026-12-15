@@ -8,6 +8,7 @@ dependencies = [
     "uvicorn[standard]",
     "qrcode",
     "pyobjc-framework-quartz>=13.1 ; sys_platform == 'darwin'",
+    "psutil>=7.2.2",
 ]
 
 [dependency-groups]
