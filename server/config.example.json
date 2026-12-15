@@ -2,6 +2,6 @@
   "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome"],
   "iconSize": 40,
   "showNames": false,
-  "accent": "#a9c8ff",
+  "accent": "#2bb3ff",
   "panels": { "whatsapp": true, "system": true, "media": true, "stats": true }
 }

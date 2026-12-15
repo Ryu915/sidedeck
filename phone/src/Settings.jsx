@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import './settings.css'
 
-const PANELS = { whatsapp: 'WhatsApp notifications', system: 'Mac volume and controls', media: 'Media keys', stats: 'Stats' }
-const ACCENTS = { Ice: '#a9c8ff', White: '#ffffff', Mint: '#9fe8cf', Amber: '#ffd28a', Rose: '#ffb3c4' }
+const PANELS = { whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats' }
+const ACCENTS = { 'Electric blue': '#2bb3ff', Ice: '#a8e4ff', Mint: '#4df0c0', Amber: '#ffb347', White: '#ffffff' }
 
 async function request(options) {
   const response = await fetch('/api/settings', options)

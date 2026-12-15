@@ -12,7 +12,7 @@ from plugins import launcher, media, spotify, stats, system, whatsapp
 def test_spotify_state_is_parsed():
     output = "\x1f".join([
         "playing", "A, Song", "Someone", "Album", "https://example.com/a.jpg",
-        "180000", "42000", "70", "true", "false", "spotify:track:abc",
+        "180000", "42000", "true", "false", "spotify:track:abc",
     ])
     state = spotify.parse_state(output)
     assert state["title"] == "A, Song"
@@ -28,15 +28,15 @@ def test_spotify_closed():
 @pytest.mark.parametrize("sent, used", [(50, "50"), (900, "100"), (-5, "0")])
 def test_volume_stays_in_range(monkeypatch, sent, used):
     calls = []
-    monkeypatch.setattr(spotify, "run_applescript", lambda *args: calls.append(args))
-    spotify.Spotify().actions["volume"](sent)
+    monkeypatch.setattr(system, "run_applescript", lambda *args: calls.append(args))
+    system.System().actions["volume"](sent)
     assert calls[0][1] == used
 
 
 @pytest.mark.parametrize("value", ["50", None, True, '1" & quit'])
 def test_volume_rejects_non_numbers(value):
     with pytest.raises(ValueError):
-        spotify.Spotify().actions["volume"](value)
+        system.System().actions["volume"](value)
 
 
 def test_launcher_opens_only_listed_apps(monkeypatch, tmp_path):
@@ -105,12 +105,6 @@ def test_mac_volume_is_parsed():
     assert system.parse_volume("55,false") == {"volume": 55, "muted": False}
     assert system.parse_volume("missing value,true") == {"volume": None, "muted": True}
 
-
-def test_mac_volume_stays_in_range(monkeypatch):
-    calls = []
-    monkeypatch.setattr(system, "run_applescript", lambda *args: calls.append(args))
-    system.System().actions["volume"](250)
-    assert calls[0][1] == "100"
 
 
 def test_network_speed():
