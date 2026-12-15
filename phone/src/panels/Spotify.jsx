@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward } from 'lucide-react'
+import { Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import Slider from '../Slider'
 
 const clock = (ms) => {
@@ -19,7 +19,22 @@ function usePosition({ status, position = 0, duration = 0, receivedAt }) {
   return Math.min(position + elapsed, duration)
 }
 
-export default function Spotify({ state, send }) {
+/** The Mac's main volume. It stays here even when nothing is playing. */
+function Volume({ state, send }) {
+  if (!state) return null
+  if (state.error || state.volume === null) {
+    return <p className="quiet">{state.error ?? 'This speaker or monitor doesn’t let your Mac change its volume.'}</p>
+  }
+  return (
+    <div className="volume">
+      <button className="icon-button" aria-label="Mute" aria-pressed={state.muted} onClick={() => send('system', 'mute')}>
+        {state.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>
+      <Slider label="Mac volume" value={state.volume} max={100} valueText={(v) => `${v}%`} onCommit={(v) => send('system', 'volume', v)} />
+    </div>
+  )
+}
+
+export default function Spotify({ state, system, send }) {
   const position = usePosition(state)
   const tap = (action, value) => send('spotify', action, value)
   const playing = state.status === 'playing'
@@ -31,6 +46,7 @@ export default function Spotify({ state, send }) {
         <h1>{state.error ? 'Spotify needs attention' : closed ? 'Spotify is closed' : 'Nothing playing'}</h1>
         <p className="quiet">{state.error ?? 'Start something on your Mac, or carry on from here.'}</p>
         {!state.error && <button className="wide" onClick={() => tap('playpause')}>{closed ? 'Open and play' : 'Play'}</button>}
+        <Volume state={system} send={send} />
       </section>
     )
   }
@@ -55,8 +71,7 @@ export default function Spotify({ state, send }) {
         <button aria-label="Next" onClick={() => tap('next')}><SkipForward size={25} fill="currentColor" /></button>
         <button aria-label="Repeat" aria-pressed={state.repeat} onClick={() => tap('repeat')}><Repeat size={19} /></button>
       </div>
-      <div className="volume"><span>Spotify volume</span>
-        <Slider label="Spotify volume" value={state.volume} max={100} valueText={(v) => `${v}%`} onCommit={(v) => tap('volume', v)} /></div>
+      <Volume state={system} send={send} />
     </section>
   )
 }

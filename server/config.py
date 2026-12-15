@@ -29,7 +29,7 @@ def check(new: dict, defaults: dict) -> dict:
     if isinstance(size, bool) or not isinstance(size, int) or not 28 <= size <= 72:
         raise ValueError("Icon size must be from 28 to 72")
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(settings["accent"])):
-        raise ValueError("Accent must be a colour like #a9c8ff")
+        raise ValueError("Accent must be a colour like #2bb3ff")
     if not isinstance(panels, dict):
         raise ValueError("Panels must be on or off")
     return {

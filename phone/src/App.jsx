@@ -30,7 +30,7 @@ function Message({ title, children }) {
 
 export default function App() {
   const { paired, connected, apps, notice, send } = useRemote()
-  const { look, spotify, whatsapp, system, media, stats, launcher } = apps
+  const { look, spotify, whatsapp, system, stats, launcher } = apps
 
   if (!paired) return <Message title="Pair this phone">Start Sidedeck on your Mac, then scan the code it shows with your camera.</Message>
   if (!look) return <Message title="Connecting to your Mac">Check that Sidedeck is running and both devices are on the same Wi-Fi.</Message>
@@ -46,11 +46,11 @@ export default function App() {
         </div>
         <div className="middle">
           {panels.whatsapp && whatsapp && <WhatsApp state={whatsapp} send={send} />}
-          {(panels.system || panels.media) && system && media &&
-            <System state={system} showSystem={panels.system} showMedia={panels.media} send={send} />}
+          {(panels.system || panels.media) && system &&
+            <System showSystem={panels.system} showMedia={panels.media} send={send} />}
           {panels.stats && stats && <Stats state={stats} />}
         </div>
-        {spotify && <Spotify state={spotify} send={send} />}
+        {spotify && <Spotify state={spotify} system={system} send={send} />}
       </div>
       {!connected ? <p className="toast" role="status">Lost your Mac. Reconnecting…</p>
         : notice && <p className="toast" role="status">{notice}</p>}
