@@ -76,14 +76,14 @@ def test_only_whatsapp_notifications_are_read_newest_first(notifications):
     add(1, 1, "Sam", "Hello", 100.0)
     add(2, 2, "Bank", "Private", 200.0)
     add(3, 1, "Alex", "Hi", 300.0)
-    state = whatsapp.WhatsApp(path).state()
+    state = whatsapp.WhatsApp(path, path.with_name("hidden.json")).state()
     assert [m["sender"] for m in state["messages"]] == ["Alex", "Sam"]
     assert state["unread"] == 3
 
 
 def test_clear_hides_old_messages_but_not_new_ones(notifications):
     path, add = notifications
-    plugin = whatsapp.WhatsApp(path)
+    plugin = whatsapp.WhatsApp(path, path.with_name("hidden.json"))
     add(1, 1, "Sam", "Old", 100.0)
     plugin.state()
     plugin.actions["clear"](None)
@@ -92,9 +92,28 @@ def test_clear_hides_old_messages_but_not_new_ones(notifications):
     assert [m["text"] for m in plugin.state()["messages"]] == ["New"]
 
 
+def test_one_message_can_be_dismissed_and_stays_hidden_after_a_restart(notifications):
+    path, add = notifications
+    hidden = path.with_name("hidden.json")
+    add(1, 1, "Sam", "Keep", 100.0)
+    add(2, 1, "Alex", "Remove", 200.0)
+    whatsapp.WhatsApp(path, hidden).actions["dismiss"](2)
+    restarted = whatsapp.WhatsApp(path, hidden)
+    assert [m["text"] for m in restarted.state()["messages"]] == ["Keep"]
+    assert "Remove" not in hidden.read_text()
+
+
+def test_long_messages_arrive_whole(notifications):
+    path, add = notifications
+    text = "First line\n" + "word " * 2000
+    add(1, 1, "Sam", text, 100.0)
+    plugin = whatsapp.WhatsApp(path, path.with_name("hidden.json"))
+    assert plugin.state()["messages"][0]["text"] == text
+
+
 def test_missing_permission_is_reported(tmp_path, monkeypatch):
     monkeypatch.setattr(whatsapp, "run_applescript", lambda _: "0")
-    assert whatsapp.WhatsApp(tmp_path / "missing").state()["needsAccess"] is True
+    assert whatsapp.WhatsApp(tmp_path / "missing", tmp_path / "hidden.json").state()["needsAccess"] is True
 
 
 def test_broken_notification_is_skipped():
