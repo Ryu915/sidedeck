@@ -88,10 +88,10 @@ class Windows(Plugin):
 
     def show(self, value) -> None:
         kind = value.get("kind") if isinstance(value, dict) else None
-        item = value.get("item") if kind in ("profiles", "windows") else None
+        item = value.get("item") if isinstance(value, dict) else None
         app = self.current["app"]
         # Only something from the list we sent can be clicked, never any other menu item.
-        if item not in self.current.get(kind, []):
+        if kind not in ("profiles", "windows") or item not in self.current[kind]:
             raise ValueError("That list is out of date. Open it again.")
         menu = "Profiles" if kind == "profiles" else "Window"
         result = run_applescript(
