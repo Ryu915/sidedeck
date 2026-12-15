@@ -1,0 +1,98 @@
+# How Sidedeck works
+
+## In one minute
+
+Sidedeck has a Python server on the Mac and a React page on the phone. They keep one WebSocket open.
+When you tap Next, the phone sends a small JSON message. The server checks it against a list of allowed
+actions, runs a line of AppleScript that tells Spotify to skip, then sends the new song back.
+
+```
+phone (React)  <-- WebSocket over Wi-Fi -->  main.py  -->  plug-in  -->  mac.py  -->  Spotify
+```
+
+## Read the code in this order
+
+1. `server/mac.py`: runs AppleScript and opens apps. The only file that touches macOS.
+2. `server/plugins/base.py`: what every plug-in has.
+3. `server/plugins/spotify.py`: a full example of a plug-in.
+4. `server/main.py`: connections, pairing check and updates.
+5. `phone/src/useRemote.js`: the phone's side of the connection.
+6. `phone/src/panels/Spotify.jsx`: turns state into a screen.
+
+## The messages
+
+| Direction | Message | Meaning |
+|---|---|---|
+| Phone to Mac | `{"token": "..."}` | Always first: proves the phone is paired |
+| Phone to Mac | `{"app": "spotify", "action": "volume", "value": 40}` | Do this |
+| Mac to phone | `{"type": "state", "app": "spotify", "state": {...}}` | Show this |
+| Mac to phone | `{"type": "error", "message": "..."}` | That didn't work |
+
+## Why it's built this way
+
+**Why a WebSocket and not normal HTTP requests?**
+With HTTP, only the phone can start a conversation, so it would have to keep asking "has the song changed?".
+A WebSocket stays open and lets the Mac send updates whenever it wants.
+
+**Why AppleScript and not Spotify's Web API?**
+The Web API needs a developer app owned by a Premium member. The desktop app has its own AppleScript commands,
+which work on any account. The cost is that AppleScript can't list playlists or like songs.
+
+**Why does the server check Spotify every second?**
+Spotify's AppleScript has no way to notify us of changes, so the server asks. This is called polling.
+It stops when no phone is connected. The regular updates also tell the phone the connection is alive.
+
+**Why does the progress bar move smoothly?**
+The phone notes when each update arrived and adds the time passed since then. See `usePosition`.
+
+**What does `async` do here, and why `asyncio.to_thread`?**
+One thread handles every connection by switching between them whenever one is waiting. AppleScript blocks,
+meaning nothing else could run until it finished. `to_thread` moves it to another thread so the server stays responsive.
+
+**Why plug-ins?**
+`main.py` knows nothing about Spotify. It only uses a plug-in's `name`, `interval`, `actions` and `state()`.
+A new app is a new file plus one line in `main()`. Existing code doesn't change.
+
+**Why doesn't the phone update its buttons immediately?**
+The Mac holds the true state. If the phone guessed and the action failed, it would show something false.
+The server sends fresh state right after each action, so the delay is short.
+
+## Security
+
+- **Pairing:** the server creates a random 32-byte token. The QR code puts it after `#` in the address, a part browsers never send to servers.
+- **Allowlist:** the phone sends an action's name, and the server looks it up in a dictionary. Unknown names are refused.
+- **No injection:** numbers are checked and limited. Commands run as lists of arguments, without a shell.
+- **Private data:** phone numbers stay on the Mac. The phone only receives names.
+- **Known weakness:** traffic uses plain HTTP, so someone on the same Wi-Fi could read the token. HTTPS would fix that.
+
+## When things go wrong
+
+- **Wi-Fi drops:** after 12 seconds without an update, the phone reconnects. It waits 1, 2, 4, 8, then 10 seconds between tries. This is called exponential backoff.
+- **AppleScript hangs:** it's stopped after 5 seconds and the phone shows a message.
+- **Wrong token:** the server closes with code 4401, and the phone returns to the pairing screen.
+
+## Add an app yourself
+
+1. Create `server/plugins/music.py`:
+
+   ```python
+   from mac import run_applescript
+   from plugins.base import Plugin
+
+   class Music(Plugin):
+       name = "music"
+
+       def __init__(self):
+           super().__init__()
+           self.actions = {"playpause": lambda _: run_applescript('tell application "Music" to playpause')}
+   ```
+2. Import it in `main.py` and add `Music()` to the `plugins` list.
+3. Create `phone/src/panels/Music.jsx` with a button that calls `send('music', 'playpause')`, and show it in `App.jsx`.
+
+## Practise explaining it
+
+1. What happens, file by file, between tapping Next and seeing the new song?
+2. What would break if `asyncio.to_thread` were removed?
+3. What stops a paired phone from opening Terminal?
+4. Two phones are connected and one pauses the music. How does the other find out?
+5. What would you improve next, and why?
