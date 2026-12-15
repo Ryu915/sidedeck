@@ -32,9 +32,9 @@ export default function Deck({ apps, connected, notice, send, children }) {
     '--glass': look.glass / 100, '--glow': look.glow / 100,
   }
   return (
-    <main className="deck" style={style}>
+    <main className={`deck ${look.playerSide === 'left' ? 'mirrored' : ''}`} style={style}>
       {/* "inert" blocks taps while there's nothing to send them to. */}
-      <div className={`columns ${look.playerSide === 'left' ? 'mirrored' : ''}`} inert={!connected}>
+      <div className="columns" inert={!connected}>
         <div className="glass dock">
           {launcher && <Launcher state={launcher} windows={windows} showNames={look.showNames} send={send} />}
           <FullScreenButton />
