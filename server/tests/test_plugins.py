@@ -5,6 +5,7 @@ import sqlite3
 
 import pytest
 
+from config import Settings
 from plugins import launcher, media, spotify, stats, system, whatsapp
 
 
@@ -38,10 +39,12 @@ def test_volume_rejects_non_numbers(value):
         spotify.Spotify().actions["volume"](value)
 
 
-def test_launcher_opens_only_listed_apps(monkeypatch):
+def test_launcher_opens_only_listed_apps(monkeypatch, tmp_path):
     opened = []
     monkeypatch.setattr(launcher, "open_app", opened.append)
-    plugin = launcher.Launcher(["Notion"])
+    settings = Settings(tmp_path / "config.json")
+    settings.save({"apps": ["Notion"]})
+    plugin = launcher.Launcher(settings)
     plugin.actions["open"]("Notion")
     with pytest.raises(ValueError):
         plugin.actions["open"]("Terminal")

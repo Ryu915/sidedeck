@@ -1,6 +1,7 @@
 {
   "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome"],
-  "chats": [
-    { "name": "Example", "phone": "15551234567" }
-  ]
+  "iconSize": 40,
+  "showNames": false,
+  "accent": "#a9c8ff",
+  "panels": { "whatsapp": true, "system": true, "media": true, "stats": true }
 }
