@@ -3,5 +3,6 @@
   "iconSize": 40,
   "showNames": false,
   "accent": "#2bb3ff",
+  "cursorEdge": "right",
   "panels": { "whatsapp": true, "system": true, "media": true, "stats": true }
 }

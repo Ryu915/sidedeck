@@ -122,10 +122,15 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 16px; border: 0; bord
 @keyframes pulse { to { opacity: .45; } }
 
 .backdrop { position: fixed; inset: 0; z-index: 2; background: rgb(0 0 0 / .65); }
-.switcher { position: fixed; z-index: 3; left: 86px; top: 12px; bottom: 12px; width: min(430px, calc(100vw - 98px)); display: flex; flex-direction: column; padding: 8px 8px 0 18px; }
+.switcher { position: fixed; z-index: 3; left: 86px; top: 12px; bottom: 12px; width: min(430px, calc(100vw - 98px)); display: flex; flex-direction: column; overflow: hidden; padding: 8px 8px 0 18px; }
 .switcher header { display: flex; align-items: center; justify-content: space-between; }
 .choices { overflow-y: auto; scrollbar-width: none; padding: 0 10px 14px 0; }
 .choices h2 { margin: 12px 0 2px; }
 .choices button { display: block; width: 100%; min-height: 44px; text-align: left; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .choices button:active { background: var(--press); }
 @media (orientation: portrait) { .switcher { left: 12px; right: 12px; top: 20dvh; width: auto; } }
+
+/* The Mac's cursor while it's visiting the phone */
+.remote-cursor { position: fixed; z-index: 10; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid #fff; background: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 12px var(--accent); pointer-events: none; }
+.remote-cursor.pressed { background: #fff; }
+button.hovered { background: var(--press); }

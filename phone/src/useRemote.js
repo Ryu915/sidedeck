@@ -57,6 +57,9 @@ export function useRemote() {
           delay = 1000
           // receivedAt lets the progress bar move smoothly between updates.
           setApps((old) => ({ ...old, [message.app]: { ...message.state, receivedAt: Date.now() } }))
+        } else if (message.type === 'cursor') {
+          // Moves arrive many times a second, so they skip React state and its re-rendering.
+          window.dispatchEvent(new CustomEvent('mac-cursor', { detail: message }))
         } else {
           setNotice(message.message)
         }

@@ -17,6 +17,7 @@ from config import Settings, installed_apps
 from mac import MacError
 from pairing import get_token, is_valid, print_qr, reset_token
 from plugins.base import Plugin
+from plugins.cursor import Cursor
 from plugins.launcher import Launcher
 from plugins.look import Look
 from plugins.media import Media
@@ -61,7 +62,30 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
             try:
                 await phone.send_json(message)
             except (RuntimeError, WebSocketDisconnect):
-                phones.discard(phone)  # it left while we were sending
+                leave(phone)  # it left while we were sending
+
+    def leave(phone: WebSocket) -> None:
+        was_connected = phone in phones
+        phones.discard(phone)
+        if was_connected and not phones:
+            for plugin in plugins:
+                plugin.phone_left()
+
+    async def deliver(queue: asyncio.Queue) -> None:
+        """Send messages that plug-ins push at any moment, such as cursor moves."""
+        while True:
+            messages = [await queue.get()]
+            while not queue.empty():
+                messages.append(queue.get_nowait())
+            for i, message in enumerate(messages):
+                # If a newer position is already waiting, skip this one.
+                if "x" in message and i + 1 < len(messages) and "x" in messages[i + 1]:
+                    continue
+                for phone in list(phones):
+                    try:
+                        await phone.send_json(message)
+                    except (RuntimeError, WebSocketDisconnect):
+                        leave(phone)
 
     async def keep_updating(plugin: Plugin) -> None:
         while True:
@@ -85,7 +109,14 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
         tasks = [asyncio.create_task(keep_updating(p)) for p in plugins]
+        tasks.append(asyncio.create_task(deliver(queue)))
+        for plugin in plugins:
+            # Plug-ins may push from another thread, and asyncio isn't thread-safe.
+            # call_soon_threadsafe is the official way to hand something over.
+            plugin.start(lambda message: loop.call_soon_threadsafe(queue.put_nowait, message))
         yield
         for task in tasks:
             task.cancel()
@@ -115,7 +146,7 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
         except (TimeoutError, ValueError):
             await phone.close(1008)  # too slow, or not JSON
         finally:
-            phones.discard(phone)
+            leave(phone)
 
     @app.get("/icons/{name}")
     def icon(name: str) -> FileResponse:
@@ -207,6 +238,7 @@ def main() -> None:
         WhatsApp(),
         Launcher(settings),
         Windows(),
+        Cursor(settings),
     ]
     if sys.stdout.isatty():  # in the background, the code would leak the token into a log
         print_qr(PORT, args.by_name)

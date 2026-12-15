@@ -25,6 +25,7 @@ def test_saved_settings_survive_a_restart(settings):
 
 @pytest.mark.parametrize("bad", [
     {"iconSize": 500}, {"iconSize": "big"}, {"accent": "red; }"}, {"apps": ["../x"]}, {"panels": 1},
+    {"cursorEdge": "top"},
 ])
 def test_bad_settings_are_refused_and_nothing_changes(settings, bad):
     before = settings.values

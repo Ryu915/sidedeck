@@ -21,6 +21,9 @@ class Plugin:
     def start(self, push: Callable[[dict], None]) -> None:
         """Runs once at startup. `push` sends a message to the phone at any time."""
 
+    def phone_left(self) -> None:
+        """Runs when the last phone disconnects."""
+
     def stop(self) -> None:
         """Runs when the server closes, for tidying up."""
 

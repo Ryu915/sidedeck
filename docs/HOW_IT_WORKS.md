@@ -76,6 +76,23 @@ The limits: Apple doesn't document this database, so an update could change it, 
 **How do settings reach the phone without a restart?**
 The plug-ins share one `Settings` object. Saving replaces its values, then the server broadcasts the new state to every phone.
 
+**How does the cursor get onto the phone?**
+Pushing 100 points past the screen edge starts it. `cursor.py` then blocks mouse events from reaching the Mac and sends
+positions to the phone, which draws a dot and turns clicks into taps. `crossing.py` holds the arithmetic, kept separate
+from the macOS code so it can be tested anywhere. If the last phone disconnects, the cursor goes straight back to the Mac.
+
+**How can another thread send messages safely?**
+Mouse events arrive on their own thread, but asyncio objects aren't thread-safe. `call_soon_threadsafe` hands each message
+to the main loop, which puts it in a queue. If several positions are waiting, only the newest is sent, so it never lags behind.
+
+**How does switching windows work?**
+`windows.py` reads the app's own Window menu through Accessibility, and clicks the one you choose. The phone can only pick
+something from the list it was sent, so it can't reach other menu items. It expects the Mac to be in English, because it finds menus by name.
+
+**Where does the temperature come from?**
+Sensors on the chip, averaged. `temperature.py` uses `ctypes` to call C functions in macOS. They aren't documented by Apple,
+so if an update removes them, the reading is hidden and everything else carries on.
+
 ## Security
 
 - **Pairing:** the server creates a random 32-byte token. The QR code puts it after `#` in the address, a part browsers never send to servers.
