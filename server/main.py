@@ -16,6 +16,7 @@ from pairing import get_token, is_valid, print_qr, reset_token
 from plugins.base import Plugin
 from plugins.launcher import Launcher
 from plugins.spotify import Spotify
+from plugins.system import System
 from plugins.whatsapp import WhatsApp
 
 PORT = 8000
@@ -57,7 +58,9 @@ def create_app(plugins: list[Plugin], token: str) -> FastAPI:
             await phone.send_json({"type": "error", "message": "Unknown action"})
             return
         try:
-            await asyncio.to_thread(action, message.get("value"))
+            notice = await asyncio.to_thread(action, message.get("value"))
+            if notice:
+                await phone.send_json({"type": "notice", "message": notice})
         except (MacError, ValueError, TypeError) as error:
             await phone.send_json({"type": "error", "message": str(error)})
         await broadcast(plugin)  # show the result without waiting for the next update
@@ -114,7 +117,12 @@ def main() -> None:
         reset_token()
 
     config = load_config()
-    plugins = [Spotify(), WhatsApp(config["chats"]), Launcher(config["apps"])]
+    plugins = [
+        Spotify(),
+        System(),
+        WhatsApp(config["chats"]),
+        Launcher(config["apps"]),
+    ]
     print_qr(PORT)
     uvicorn.run(create_app(plugins, get_token()), host="0.0.0.0", port=PORT, log_level="warning")
 

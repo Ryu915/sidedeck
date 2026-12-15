@@ -11,7 +11,8 @@ class Plugin:
     def __init__(self) -> None:
         # The allowlist. The phone can only run what's in here.
         # Every action takes one value, which is None for simple buttons.
-        self.actions: dict[str, Callable[[Any], None]] = {}
+        # An action can return a short message to show on the phone.
+        self.actions: dict[str, Callable[[Any], str | None]] = {}
 
     def state(self) -> dict:
         """What the phone should show right now."""

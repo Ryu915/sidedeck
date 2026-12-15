@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2 } from 'lucide-react'
+import { Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward } from 'lucide-react'
 import Slider from '../Slider'
 
 const clock = (ms) => {
@@ -55,8 +55,8 @@ export default function Spotify({ state, send }) {
           <button aria-label="Next" onClick={() => tap('next')}><SkipForward size={30} fill="currentColor" /></button>
           <button aria-label="Repeat" aria-pressed={state.repeat} onClick={() => tap('repeat')}><Repeat size={22} /></button>
         </div>
-        <div className="volume"><Volume2 size={20} aria-hidden />
-          <Slider label="Volume" value={state.volume} max={100} valueText={(v) => `${v}%`} onCommit={(v) => tap('volume', v)} /></div>
+        <div className="volume"><span>Spotify only</span>
+          <Slider label="Spotify volume" value={state.volume} max={100} valueText={(v) => `${v}%`} onCommit={(v) => tap('volume', v)} /></div>
       </div>
     </section>
   )
