@@ -153,9 +153,6 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 16px; border: 0; bord
 .dialog header { display: flex; align-items: center; gap: 4px; }
 .dialog header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dialog-body { overflow-y: auto; scrollbar-width: none; padding: 0 10px 14px 0; }
-.dialog-body h2 { margin: 12px 0 2px; }
-.choice { display: block; width: 100%; min-height: 44px; text-align: left; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.choice:active { background: var(--press); }
 .mirrored .dialog { left: auto; right: 86px; }
 @media (orientation: portrait) { .dialog, .mirrored .dialog { left: 12px; right: 12px; top: 20dvh; width: auto; } }
 

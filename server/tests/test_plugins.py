@@ -6,7 +6,7 @@ import sqlite3
 import pytest
 
 from config import Settings
-from plugins import launcher, media, spotify, stats, system, whatsapp, windows
+from plugins import launcher, media, spotify, stats, system, whatsapp
 
 
 def test_spotify_state_is_parsed():
@@ -41,10 +41,10 @@ def test_volume_rejects_non_numbers(value):
 
 def test_launcher_opens_only_listed_apps(monkeypatch, tmp_path):
     opened = []
-    monkeypatch.setattr(launcher, "open_app", opened.append)
     settings = Settings(tmp_path / "config.json")
     settings.save({"apps": ["Notion"]})
     plugin = launcher.Launcher(settings)
+    monkeypatch.setattr(plugin.cycler, "show", opened.append)
     plugin.actions["open"]("Notion")
     with pytest.raises(ValueError):
         plugin.actions["open"]("Terminal")
@@ -163,49 +163,3 @@ def test_record_button_starts_then_stops(monkeypatch):
     assert plugin.state()["recording"] is True
     assert "Saved" in plugin.actions["record"](None)
     assert plugin.state()["recording"] is False
-
-
-def menu(*names):
-    return "".join(name + "\x1f" for name in names)
-
-
-@pytest.fixture
-def switcher(monkeypatch):
-    menus = {
-        "Window": menu("Minimise", "", "Bring All to Front", "", "Inbox", "Docs"),
-        "Profiles": menu("Home", "Work", "", "Add Profile..."),
-    }
-    clicks = []
-
-    def fake(script, *args):
-        if script is windows.READ_MENU:
-            return menus[args[1]]
-        clicks.append(args)
-        return "ok"
-
-    monkeypatch.setattr(windows, "run_applescript", fake)
-    plugin = windows.Windows()
-    plugin.actions["list"]("Google Chrome")
-    return plugin, clicks
-
-
-def test_windows_and_profiles_are_listed(switcher):
-    state = switcher[0].state()
-    assert [w["title"] for w in state["windows"]] == ["Inbox", "Docs"]
-    assert [p["title"] for p in state["profiles"]] == ["Home", "Work"]
-
-
-def test_switching_clicks_the_right_item(switcher):
-    plugin, clicks = switcher
-    plugin.actions["show"]({"kind": "windows", "item": plugin.state()["windows"][1]})
-    assert clicks == [("Google Chrome", "Window", "6", "Docs")]
-
-
-@pytest.mark.parametrize("value", [
-    {"kind": "windows", "item": {"position": 1, "title": "Minimise"}}, {"kind": "app"}, {}, None,
-])
-def test_other_menu_items_cannot_be_clicked(switcher, value):
-    plugin, clicks = switcher
-    with pytest.raises(ValueError):
-        plugin.actions["show"](value)
-    assert clicks == []

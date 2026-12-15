@@ -25,7 +25,7 @@ function FullScreenButton() {
 
 /** The whole control panel. It only draws what it's given, so settings can preview it too. */
 export default function Deck({ apps, connected, notice, send, children }) {
-  const { look, spotify, whatsapp, system, stats, launcher, windows } = apps
+  const { look, spotify, whatsapp, system, stats, launcher } = apps
   const { panels } = look
   const style = {
     '--accent': look.accent, '--icon': `${look.iconSize}px`,
@@ -36,7 +36,7 @@ export default function Deck({ apps, connected, notice, send, children }) {
       {/* "inert" blocks taps while there's nothing to send them to. */}
       <div className="columns" inert={!connected}>
         <div className="glass dock">
-          {launcher && <Launcher state={launcher} windows={windows} showNames={look.showNames} send={send} />}
+          {launcher && <Launcher apps={launcher.apps} showNames={look.showNames} send={send} />}
           <FullScreenButton />
         </div>
         <div className="middle">

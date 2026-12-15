@@ -10,11 +10,12 @@ Not affiliated with Spotify or WhatsApp.
 - Play, pause, skip, seek, shuffle and repeat for the Spotify desktop app
 - Live song title, artist and cover
 - Mac volume, mute, lock, screen off, screenshots and screen recording
-- Switch between Chrome profiles, and between Chrome and VS Code windows
+- Tap an app icon again to move through its windows, across Chrome profiles too
 - Push the Mac's cursor past the screen edge to use it on the phone
 - Media keys for other apps, such as YouTube in a browser
 - Live CPU, chip temperature, memory, storage, battery and network figures
-- Read WhatsApp notifications, and see the unread count
+- Read whole WhatsApp notifications, clear them one by one, and see the unread count
+- Keeps the phone's screen on
 - Choose apps, icon size, colours and panels from a settings page on the Mac
 - Open chosen Mac apps with one tap
 - Pair by QR code, and reconnect automatically

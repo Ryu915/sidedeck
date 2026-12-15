@@ -85,9 +85,9 @@ from the macOS code so it can be tested anywhere. If the last phone disconnects,
 Mouse events arrive on their own thread, but asyncio objects aren't thread-safe. `call_soon_threadsafe` hands each message
 to the main loop, which puts it in a queue. If several positions are waiting, only the newest is sent, so it never lags behind.
 
-**How does switching windows work?**
-`windows.py` reads the app's own Window menu through Accessibility, and clicks the one you choose. The phone can only pick
-something from the list it was sent, so it can't reach other menu items. It expects the Mac to be in English, because it finds menus by name.
+**How does tapping an icon cycle through windows?**
+`windows.py` asks whether the app is in front. If not, it opens it. If it is, it reads the app's Window menu through
+Accessibility, finds the ticked window, and clicks the one after it. It expects English, because it finds the menu by name.
 
 **Where does the temperature come from?**
 Sensors on the chip, averaged. `temperature.py` uses `ctypes` to call C functions in macOS. They aren't documented by Apple,
