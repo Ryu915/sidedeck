@@ -2,7 +2,7 @@
 
 import pytest
 
-from plugins import launcher, spotify, stats, system, whatsapp
+from plugins import launcher, media, spotify, stats, system, whatsapp
 
 
 def test_spotify_state_is_parsed():
@@ -76,3 +76,12 @@ def test_network_speed():
 def test_stats_are_percentages():
     state = stats.Stats().state()
     assert all(0 <= state[key] <= 100 for key in ("cpu", "memory", "disk"))
+
+
+def test_each_media_button_presses_its_own_key(monkeypatch):
+    pressed = []
+    monkeypatch.setattr(media, "press_media_key", pressed.append)
+    actions = media.Media().actions
+    for name in ("playpause", "next", "previous"):
+        actions[name](None)
+    assert pressed == [16, 17, 18]

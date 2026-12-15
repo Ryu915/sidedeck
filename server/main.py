@@ -15,6 +15,7 @@ from mac import MacError
 from pairing import get_token, is_valid, print_qr, reset_token
 from plugins.base import Plugin
 from plugins.launcher import Launcher
+from plugins.media import Media
 from plugins.spotify import Spotify
 from plugins.stats import Stats
 from plugins.system import System
@@ -121,6 +122,7 @@ def main() -> None:
     plugins = [
         Spotify(),
         System(),
+        Media(),
         Stats(),
         WhatsApp(config["chats"]),
         Launcher(config["apps"]),
