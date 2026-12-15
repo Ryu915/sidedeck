@@ -1,0 +1,14 @@
+# Private to this Mac: phone numbers and the pairing token
+server/config.json
+server/data/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Phone screen
+node_modules/
+dist/
+
+.DS_Store
