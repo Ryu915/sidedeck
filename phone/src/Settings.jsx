@@ -125,6 +125,8 @@ export default function Settings() {
         <div className="swatches">{Object.entries(ACCENTS).map(([name, colour]) => (
           <button key={name} aria-label={name} aria-pressed={settings.accent === colour} style={{ background: colour }} onClick={() => change({ accent: colour })} />))}
           <label>Custom<input type="color" value={settings.accent} onChange={(e) => change({ accent: e.target.value })} /></label></div>
+        <h2>Phone screen</h2>
+        <label className="line"><input type="checkbox" checked={settings.keepAwake} onChange={(e) => change({ keepAwake: e.target.checked })} />Keep it on while Sidedeck is open</label>
         <h2>Mac cursor</h2>
         <label className="line">Push past this edge to reach the phone
           <select value={settings.cursorEdge} onChange={(e) => change({ cursorEdge: e.target.value })}>

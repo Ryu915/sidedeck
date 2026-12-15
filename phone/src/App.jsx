@@ -1,4 +1,5 @@
 import Deck from './Deck'
+import KeepAwake from './KeepAwake'
 import RemoteCursor from './RemoteCursor'
 import { useRemote } from './useRemote'
 
@@ -12,6 +13,7 @@ export default function App() {
   if (!apps.look) return <Message title="Connecting to your Mac">Check that Sidedeck is running and both devices are on the same Wi-Fi.</Message>
   return (
     <Deck apps={apps} connected={connected} notice={notice} send={send}>
+      {apps.look.keepAwake && <KeepAwake />}
       <RemoteCursor connected={connected} send={send} />
     </Deck>
   )

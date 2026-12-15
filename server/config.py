@@ -53,6 +53,7 @@ def check(new: dict, defaults: dict) -> dict:
         "glass": settings["glass"],
         "glow": settings["glow"],
         "playerSide": settings["playerSide"],
+        "keepAwake": bool(settings["keepAwake"]),
         "cursorEdge": settings["cursorEdge"],
         "panels": {name: bool(panels.get(name, True)) for name in defaults["panels"]},
     }

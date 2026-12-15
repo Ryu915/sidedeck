@@ -6,6 +6,7 @@
   "glass": 70,
   "glow": 50,
   "playerSide": "right",
+  "keepAwake": true,
   "cursorEdge": "right",
   "panels": { "whatsapp": true, "system": true, "media": true, "stats": true }
 }

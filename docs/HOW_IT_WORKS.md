@@ -102,6 +102,12 @@ PyObjC lets Python use Apple's own classes, and PyInstaller packs Python and the
 The server sends at most about 80 positions a second and skips outdated ones, so nothing queues up on Wi-Fi.
 The phone draws once per screen refresh and glides towards the newest position. Delay from the Wi-Fi itself remains.
 
+**How does the phone's screen stay on?**
+The Wake Lock API does this, but only on HTTPS pages. On plain HTTP, `KeepAwake.jsx` plays a silent black video instead.
+
+**How are messages cleared?**
+The phone sends a notification's number, and the server adds it to a list of hidden ones. Only numbers are saved, never message text.
+
 **How is the glass drawn?**
 Only with CSS. Nothing sits behind the panels to blur, so gradients imitate light inside the pane and along its rim.
 
