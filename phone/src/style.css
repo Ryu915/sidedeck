@@ -73,7 +73,7 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .apps button > span:last-child:not(.letter) { font-size: .68rem; color: var(--quiet); max-width: 64px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .letter { display: grid; place-items: center; border-radius: 26%; background: var(--track); font-weight: 600; }
 
-.columns.mirrored { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) auto; }
+.mirrored .columns { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) auto; }
 .mirrored .player { order: -1; }
 .mirrored .dock { order: 1; }
 .middle { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
@@ -142,14 +142,15 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 16px; border: 0; bord
 @keyframes pulse { to { opacity: .45; } }
 
 .backdrop { position: fixed; inset: 0; z-index: 2; background: rgb(0 0 0 / .65); }
-.switcher { position: fixed; z-index: 3; left: 86px; top: 12px; bottom: 12px; width: min(430px, calc(100vw - 98px)); display: flex; flex-direction: column; overflow: hidden; padding: 8px 8px 0 18px; }
-.switcher header { display: flex; align-items: center; justify-content: space-between; }
-.choices { overflow-y: auto; scrollbar-width: none; padding: 0 10px 14px 0; }
-.choices h2 { margin: 12px 0 2px; }
-.choices button { display: block; width: 100%; min-height: 44px; text-align: left; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.choices button:active { background: var(--press); }
-.mirrored .switcher { left: auto; right: 86px; }
-@media (orientation: portrait) { .switcher, .mirrored .switcher { left: 12px; right: 12px; top: 20dvh; width: auto; } }
+.glass.dialog { position: fixed; z-index: 3; left: 86px; top: 12px; bottom: 12px; width: min(430px, calc(100vw - 98px)); display: flex; flex-direction: column; overflow: hidden; padding: 8px 8px 0 18px; }
+.dialog header { display: flex; align-items: center; gap: 4px; }
+.dialog header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dialog-body { overflow-y: auto; scrollbar-width: none; padding: 0 10px 14px 0; }
+.dialog-body h2 { margin: 12px 0 2px; }
+.choice { display: block; width: 100%; min-height: 44px; text-align: left; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.choice:active { background: var(--press); }
+.mirrored .dialog { left: auto; right: 86px; }
+@media (orientation: portrait) { .dialog, .mirrored .dialog { left: 12px; right: 12px; top: 20dvh; width: auto; } }
 
 /* The Mac's cursor while it's visiting the phone */
 .remote-cursor { position: fixed; z-index: 10; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid #fff; background: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 12px var(--accent); pointer-events: none; will-change: transform; }

@@ -77,7 +77,7 @@ export default function RemoteCursor({ connected, send }) {
         }
         frame ||= requestAnimationFrame(draw)
       } else if ('scroll' in detail) {
-        under('.messages ul, .apps, .choices')?.scrollBy(0, detail.scroll)
+        under('.messages ul, .apps, .dialog-body')?.scrollBy(0, detail.scroll)
       } else if (detail.pressed) {
         pressed = under('button, input[type=range], .backdrop')
         dot.current.classList.add('pressed')

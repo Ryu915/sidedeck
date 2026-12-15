@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import Dialog from '../Dialog'
 
 function Icon({ app }) {
   const [missing, setMissing] = useState(false)
@@ -14,18 +14,14 @@ function Switcher({ app, openedAt, list, send, close }) {
   const choose = (kind, item) => { send('windows', 'show', { kind, item }); close() }
   const group = (kind, title) => list[kind].length > 0 && <>
     <h2>{title}</h2>
-    {list[kind].map((item) => <button key={item.position} onClick={() => choose(kind, item)}>{item.title}</button>)}
+    {list[kind].map((item) => <button key={item.position} className="choice" onClick={() => choose(kind, item)}>{item.title}</button>)}
   </>
-  return <>
-    <div className="backdrop" onClick={close} />
-    <div className="glass switcher" role="dialog" aria-label={`${app} windows`}>
-      <header><strong>{app}</strong><button className="icon-button" aria-label="Close" onClick={close}><X size={19} /></button></header>
-      <div className="choices">
-        <button onClick={() => { send('launcher', 'open', app); close() }}>Open {app}</button>
-        {ready ? <>{group('profiles', 'Profiles')}{group('windows', 'Windows')}</> : <p className="quiet">Looking for windows…</p>}
-      </div>
-    </div>
-  </>
+  return (
+    <Dialog title={app} close={close}>
+      <button className="choice" onClick={() => { send('launcher', 'open', app); close() }}>Open {app}</button>
+      {ready ? <>{group('profiles', 'Profiles')}{group('windows', 'Windows')}</> : <p className="quiet">Looking for windows…</p>}
+    </Dialog>
+  )
 }
 
 export default function Launcher({ state, windows, showNames, send }) {
