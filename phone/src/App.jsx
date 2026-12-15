@@ -30,7 +30,7 @@ function Message({ title, children }) {
 
 export default function App() {
   const { paired, connected, apps, notice, send } = useRemote()
-  const { look, spotify, whatsapp, system, stats, launcher } = apps
+  const { look, spotify, whatsapp, system, stats, launcher, windows } = apps
 
   if (!paired) return <Message title="Pair this phone">Start Sidedeck on your Mac, then scan the code it shows with your camera.</Message>
   if (!look) return <Message title="Connecting to your Mac">Check that Sidedeck is running and both devices are on the same Wi-Fi.</Message>
@@ -41,7 +41,7 @@ export default function App() {
       {/* "inert" blocks taps while there's nothing to send them to. */}
       <div className="columns" inert={!connected}>
         <div className="glass dock">
-          {launcher && <Launcher apps={launcher.apps} showNames={look.showNames} send={send} />}
+          {launcher && <Launcher state={launcher} windows={windows} showNames={look.showNames} send={send} />}
           <FullScreenButton />
         </div>
         <div className="middle">
