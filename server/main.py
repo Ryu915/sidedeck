@@ -26,7 +26,6 @@ from plugins.spotify import Spotify
 from plugins.stats import Stats
 from plugins.system import System
 from plugins.whatsapp import WhatsApp
-from plugins.windows import Windows
 
 PORT = int(os.environ.get("SIDEDECK_PORT", 8000))
 CURSOR_GAP = 0.012  # seconds between cursor updates
@@ -227,7 +226,6 @@ def make_plugins(settings: Settings) -> list[Plugin]:
         Stats(),
         WhatsApp(),
         Launcher(settings),
-        Windows(),
         Cursor(settings),
     ]
 

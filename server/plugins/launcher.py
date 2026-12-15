@@ -5,9 +5,8 @@ import subprocess
 from pathlib import Path
 
 from config import APP_FOLDERS, DATA, Settings
-from mac import open_app
 from plugins.base import Plugin
-from plugins.windows import SWITCHABLE
+from windows import WindowCycler
 
 
 class Launcher(Plugin):
@@ -18,6 +17,7 @@ class Launcher(Plugin):
         super().__init__()
         self.settings = settings
         self.actions = {"open": self.open}
+        self.cycler = WindowCycler()
 
     @property
     def apps(self) -> list[str]:
@@ -27,10 +27,10 @@ class Launcher(Plugin):
         # Only apps from your settings can be opened, whatever the phone sends.
         if value not in self.apps:
             raise ValueError("That app isn't on your list")
-        open_app(value)
+        self.cycler.show(value)
 
     def state(self) -> dict:
-        return {"apps": self.apps, "switchable": [a for a in self.apps if a in SWITCHABLE]}
+        return {"apps": self.apps}
 
     def icon(self, app: str) -> Path | None:
         """Copy the app's own icon to a PNG once, then reuse it."""

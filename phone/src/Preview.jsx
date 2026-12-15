@@ -22,6 +22,6 @@ export default function Preview() {
     return () => window.removeEventListener('message', receive)
   }, [])
   if (!settings) return null
-  const apps = { ...SAMPLE, look: settings, launcher: { apps: settings.apps, switchable: [] } }
+  const apps = { ...SAMPLE, look: settings, launcher: { apps: settings.apps } }
   return <Deck apps={apps} connected send={() => {}} />
 }
