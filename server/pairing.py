@@ -2,6 +2,7 @@
 
 import secrets
 import socket
+import subprocess
 
 import qrcode
 
@@ -42,10 +43,17 @@ def local_ip() -> str:
             return "127.0.0.1"
 
 
-def print_qr(port: int) -> None:
+def local_name() -> str:
+    """This Mac's network name. It stays the same when the Wi-Fi address changes."""
+    result = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True)
+    return f"{result.stdout.strip()}.local"
+
+
+def print_qr(port: int, by_name: bool = False) -> None:
     # Browsers never send the part after "#" to a server, so the token
     # stays out of request logs.
-    url = f"http://{local_ip()}:{port}/#token={get_token()}"
+    host = local_name() if by_name else local_ip()
+    url = f"http://{host}:{port}/#token={get_token()}"
     code = qrcode.QRCode(border=2)
     code.add_data(url)
     code.print_ascii(invert=True)

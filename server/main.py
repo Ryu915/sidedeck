@@ -2,6 +2,8 @@
 
 import argparse
 import asyncio
+import socket
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -10,6 +12,7 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+import autostart
 from config import load_config
 from mac import MacError
 from pairing import get_token, is_valid, print_qr, reset_token
@@ -112,11 +115,43 @@ def create_app(plugins: list[Plugin], token: str) -> FastAPI:
     return app
 
 
+def already_running() -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        return s.connect_ex(("127.0.0.1", PORT)) == 0
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Control this Mac from your phone")
+    parser.add_argument("--qr", action="store_true", help="show the pairing code, then exit")
+    parser.add_argument("--by-name", action="store_true",
+                        help="pair using the Mac's name, which survives Wi-Fi address changes")
     parser.add_argument("--reset", action="store_true", help="unpair every phone")
-    if parser.parse_args().reset:
+    parser.add_argument("--install", action="store_true", help="start automatically at login")
+    parser.add_argument("--uninstall", action="store_true", help="stop starting at login")
+    args = parser.parse_args()
+
+    if args.uninstall:
+        autostart.uninstall()
+        print("Sidedeck won't start at login any more.")
+        return
+    if args.reset:
         reset_token()
+        get_token()
+        autostart.restart_if_installed()  # the running copy still has the old token
+    if args.install:
+        if already_running() and not autostart.PLIST.exists():
+            sys.exit("Stop the running Sidedeck first (Ctrl+C in its window), then try again.")
+        autostart.install()
+        print("Sidedeck is running, and will start whenever you log in.\n")
+    if args.qr or args.install:
+        print_qr(PORT, args.by_name)
+        return
+    if already_running():
+        if args.reset:
+            print("Phones unpaired. If Sidedeck is open in another window, restart it there.\n")
+            print_qr(PORT, args.by_name)
+            return
+        sys.exit("Sidedeck is already running. To show the pairing code, add --qr")
 
     config = load_config()
     plugins = [
@@ -127,7 +162,8 @@ def main() -> None:
         WhatsApp(config["chats"]),
         Launcher(config["apps"]),
     ]
-    print_qr(PORT)
+    if sys.stdout.isatty():  # in the background, the code would leak the token into a log
+        print_qr(PORT, args.by_name)
     uvicorn.run(create_app(plugins, get_token()), host="0.0.0.0", port=PORT, log_level="warning")
 
 
