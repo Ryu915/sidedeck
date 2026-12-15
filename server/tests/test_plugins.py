@@ -1,5 +1,8 @@
 """Tests each plug-in without touching the real apps."""
 
+import plistlib
+import sqlite3
+
 import pytest
 
 from plugins import launcher, media, spotify, stats, system, whatsapp
@@ -46,14 +49,53 @@ def test_launcher_opens_only_listed_apps(monkeypatch):
     assert plugin.icon("../../secret") is None
 
 
-def test_whatsapp_keeps_numbers_on_the_mac(monkeypatch):
-    opened = []
-    monkeypatch.setattr(whatsapp, "open_url", opened.append)
+@pytest.fixture
+def notifications(tmp_path, monkeypatch):
+    """A made-up copy of the macOS notification database."""
     monkeypatch.setattr(whatsapp, "run_applescript", lambda _: "3")
-    plugin = whatsapp.WhatsApp([{"name": "Sam", "phone": "+1 555-123"}])
-    plugin.actions["open_chat"]("Sam")
-    assert opened == ["whatsapp://send?phone=1555123"]
-    assert plugin.state() == {"chats": ["Sam"], "unread": 3}
+    path = tmp_path / "db"
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE app (app_id INTEGER, identifier TEXT)")
+    db.execute("CREATE TABLE record (rec_id INTEGER, app_id INTEGER, data BLOB, delivered_date REAL)")
+    db.execute("INSERT INTO app VALUES (1, 'net.whatsapp.WhatsApp'), (2, 'com.example.bank')")
+
+    def add(row_id, app_id, title, body, when):
+        data = plistlib.dumps({"req": {"titl": title, "body": body}}, fmt=plistlib.FMT_BINARY)
+        db.execute("INSERT INTO record VALUES (?, ?, ?, ?)", (row_id, app_id, data, when))
+        db.commit()
+
+    yield path, add
+    db.close()
+
+
+def test_only_whatsapp_notifications_are_read_newest_first(notifications):
+    path, add = notifications
+    add(1, 1, "Sam", "Hello", 100.0)
+    add(2, 2, "Bank", "Private", 200.0)
+    add(3, 1, "Alex", "Hi", 300.0)
+    state = whatsapp.WhatsApp(path).state()
+    assert [m["sender"] for m in state["messages"]] == ["Alex", "Sam"]
+    assert state["unread"] == 3
+
+
+def test_clear_hides_old_messages_but_not_new_ones(notifications):
+    path, add = notifications
+    plugin = whatsapp.WhatsApp(path)
+    add(1, 1, "Sam", "Old", 100.0)
+    plugin.state()
+    plugin.actions["clear"](None)
+    assert plugin.state()["messages"] == []
+    add(2, 1, "Sam", "New", 200.0)
+    assert [m["text"] for m in plugin.state()["messages"]] == ["New"]
+
+
+def test_missing_permission_is_reported(tmp_path, monkeypatch):
+    monkeypatch.setattr(whatsapp, "run_applescript", lambda _: "0")
+    assert whatsapp.WhatsApp(tmp_path / "missing").state()["needsAccess"] is True
+
+
+def test_broken_notification_is_skipped():
+    assert whatsapp.parse_notification(1, b"junk", 0.0) is None
 
 
 def test_mac_volume_is_parsed():

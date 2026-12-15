@@ -159,7 +159,7 @@ def main() -> None:
         System(),
         Media(),
         Stats(),
-        WhatsApp(config["chats"]),
+        WhatsApp(),
         Launcher(config["apps"]),
     ]
     if sys.stdout.isatty():  # in the background, the code would leak the token into a log
