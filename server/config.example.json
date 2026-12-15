@@ -1,5 +1,5 @@
 {
-  "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome"],
+  "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome", "Visual Studio Code"],
   "iconSize": 40,
   "showNames": false,
   "accent": "#2bb3ff",

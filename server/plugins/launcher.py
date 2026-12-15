@@ -7,6 +7,7 @@ from pathlib import Path
 from config import APP_FOLDERS, DATA, Settings
 from mac import open_app
 from plugins.base import Plugin
+from plugins.windows import SWITCHABLE
 
 
 class Launcher(Plugin):
@@ -29,7 +30,7 @@ class Launcher(Plugin):
         open_app(value)
 
     def state(self) -> dict:
-        return {"apps": self.apps}
+        return {"apps": self.apps, "switchable": [a for a in self.apps if a in SWITCHABLE]}
 
     def icon(self, app: str) -> Path | None:
         """Copy the app's own icon to a PNG once, then reuse it."""

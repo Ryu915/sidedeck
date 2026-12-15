@@ -24,6 +24,7 @@ from plugins.spotify import Spotify
 from plugins.stats import Stats
 from plugins.system import System
 from plugins.whatsapp import WhatsApp
+from plugins.windows import Windows
 
 PORT = 8000
 PHONE_APP = Path(__file__).parent.parent / "phone" / "dist"
@@ -205,6 +206,7 @@ def main() -> None:
         Stats(),
         WhatsApp(),
         Launcher(settings),
+        Windows(),
     ]
     if sys.stdout.isatty():  # in the background, the code would leak the token into a log
         print_qr(PORT, args.by_name)
