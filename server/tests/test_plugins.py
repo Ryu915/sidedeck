@@ -125,3 +125,22 @@ def test_each_media_button_presses_its_own_key(monkeypatch):
     for name in ("playpause", "next", "previous"):
         actions[name](None)
     assert pressed == [16, 17, 18]
+
+
+def test_record_button_starts_then_stops(monkeypatch):
+    class FakeRecorder:
+        active = False
+
+        def start(self):
+            self.active = True
+
+        def stop(self):
+            self.active = False
+
+    monkeypatch.setattr(system, "run_applescript", lambda _: "50,false")
+    plugin = system.System()
+    plugin.recorder = FakeRecorder()
+    plugin.actions["record"](None)
+    assert plugin.state()["recording"] is True
+    assert "Saved" in plugin.actions["record"](None)
+    assert plugin.state()["recording"] is False

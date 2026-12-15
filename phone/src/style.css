@@ -116,4 +116,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 16px; border: 0; bord
   .dock { order: 2; flex-direction: row; }
   .apps { flex-direction: row; overflow-x: auto; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+[aria-label='Stop recording'] { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }

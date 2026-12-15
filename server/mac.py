@@ -1,5 +1,6 @@
 """The only file that talks to macOS. Everything else calls these functions."""
 
+import signal
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -54,18 +55,49 @@ def sleep_display() -> None:
     _run(["pmset", "displaysleepnow"])
 
 
-def take_screenshot() -> Path:
+def _capture_path(folder: Path, kind: str) -> Path:
     import Quartz  # imported here because it only exists on macOS
 
     # Without permission macOS captures only the wallpaper, so check first.
     if not Quartz.CGPreflightScreenCaptureAccess():
         Quartz.CGRequestScreenCaptureAccess()
         raise MacError(NEEDS_SCREEN_RECORDING)
-    folder = Path.home() / "Pictures" / "Sidedeck"
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"Screenshot {datetime.now():%Y-%m-%d %H.%M.%S}.png"
-    _run(["screencapture", "-x", str(path)])  # -x means no shutter sound
-    return path
+    return folder / f"{kind} {datetime.now():%Y-%m-%d %H.%M.%S}"
+
+
+def take_screenshot() -> None:
+    path = _capture_path(Path.home() / "Pictures" / "Sidedeck", "Screenshot")
+    _run(["screencapture", "-x", f"{path}.png"])  # -x means no shutter sound
+
+
+class ScreenRecorder:
+    """Records the main screen, without sound, using macOS's screencapture tool."""
+
+    def __init__(self) -> None:
+        self.process: subprocess.Popen | None = None
+
+    @property
+    def active(self) -> bool:
+        return self.process is not None and self.process.poll() is None
+
+    def start(self) -> None:
+        path = _capture_path(Path.home() / "Movies" / "Sidedeck", "Recording")
+        # It stops when it sees any typed input, so give it a pipe that stays silent.
+        self.process = subprocess.Popen(
+            ["screencapture", "-v", "-x", f"{path}.mov"],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+
+    def stop(self) -> None:
+        if not self.active:
+            return
+        self.process.send_signal(signal.SIGINT)  # like Ctrl+C: finish the file, then quit
+        try:
+            self.process.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            raise MacError("The recording didn't finish properly.")
 
 
 def press_media_key(code: int) -> None:

@@ -47,7 +47,7 @@ export default function App() {
         <div className="middle">
           {panels.whatsapp && whatsapp && <WhatsApp state={whatsapp} send={send} />}
           {(panels.system || panels.media) && system &&
-            <System showSystem={panels.system} showMedia={panels.media} send={send} />}
+            <System recording={system.recording} showSystem={panels.system} showMedia={panels.media} send={send} />}
           {panels.stats && stats && <Stats state={stats} />}
         </div>
         {spotify && <Spotify state={spotify} system={system} send={send} />}
