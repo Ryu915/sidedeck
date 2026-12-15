@@ -93,6 +93,18 @@ something from the list it was sent, so it can't reach other menu items. It expe
 Sensors on the chip, averaged. `temperature.py` uses `ctypes` to call C functions in macOS. They aren't documented by Apple,
 so if an update removes them, the reading is hidden and everything else carries on.
 
+**How does the Mac app work?**
+`mac_app.py` runs the same server on a second thread. The main thread shows the menu bar icon and a window, because macOS
+requires that. The window is a small web view showing the settings page, so there's only one version of it to maintain.
+PyObjC lets Python use Apple's own classes, and PyInstaller packs Python and the project into one app.
+
+**What makes the cursor feel smooth?**
+The server sends at most about 80 positions a second and skips outdated ones, so nothing queues up on Wi-Fi.
+The phone draws once per screen refresh and glides towards the newest position. Delay from the Wi-Fi itself remains.
+
+**How is the glass drawn?**
+Only with CSS. Nothing sits behind the panels to blur, so gradients imitate light inside the pane and along its rim.
+
 ## Security
 
 - **Pairing:** the server creates a random 32-byte token. The QR code puts it after `#` in the address, a part browsers never send to servers.

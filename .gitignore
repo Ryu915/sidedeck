@@ -1,4 +1,4 @@
-# Private to this Mac: phone numbers and the pairing token
+# Private files from older versions
 server/config.json
 server/data/
 
@@ -12,3 +12,6 @@ node_modules/
 dist/
 
 .DS_Store
+
+# Mac app builds
+mac/build/

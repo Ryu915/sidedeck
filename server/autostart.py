@@ -10,10 +10,15 @@ from config import DATA, HERE
 
 LABEL = "local.sidedeck"
 PLIST = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"
+FROZEN = getattr(sys, "frozen", False)  # True inside the Mac app
 DOMAIN = f"gui/{os.getuid()}"  # "this user's login session"
 
 
 def settings() -> dict:
+    if FROZEN:  # the Mac app: just open it at login, without its window
+        app = Path(sys.executable).parents[2]  # Sidedeck.app/Contents/MacOS/Sidedeck
+        command = ["/usr/bin/open", "-g", str(app), "--args", "--background"]
+        return {"Label": LABEL, "ProgramArguments": command, "RunAtLoad": True}
     return {
         "Label": LABEL,
         "ProgramArguments": [sys.executable, str(HERE / "main.py")],
@@ -30,7 +35,7 @@ def _launchctl(*args: str) -> subprocess.CompletedProcess:
 
 
 def install() -> None:
-    DATA.mkdir(exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
     PLIST.parent.mkdir(parents=True, exist_ok=True)
     _launchctl("bootout", f"{DOMAIN}/{LABEL}")  # remove an older copy, if any
     PLIST.write_bytes(plistlib.dumps(settings()))

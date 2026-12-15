@@ -51,4 +51,7 @@ def test_others_cannot_see_or_change_settings(settings, base_url, client):
     with TestClient(app, base_url=base_url, client=client) as c:
         assert c.get("/api/settings").status_code == 403
         assert c.put("/api/settings", json={"iconSize": 60}).status_code == 403
+        # The pairing code holds the secret token, so it matters most of all.
+        assert c.get("/api/pairing.svg").status_code == 403
+        assert c.put("/api/permissions/files").status_code == 403
     assert settings.values["iconSize"] == 40

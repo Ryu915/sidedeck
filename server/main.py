@@ -2,20 +2,21 @@
 
 import argparse
 import asyncio
+import os
 import socket
 import sys
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 import uvicorn
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import autostart
-from config import Settings, installed_apps
+import permissions
+from config import PHONE_APP, Settings, installed_apps
 from mac import MacError
-from pairing import get_token, is_valid, print_qr, reset_token
+from pairing import get_token, is_valid, print_qr, qr_svg, reset_token
 from plugins.base import Plugin
 from plugins.cursor import Cursor
 from plugins.launcher import Launcher
@@ -27,8 +28,7 @@ from plugins.system import System
 from plugins.whatsapp import WhatsApp
 from plugins.windows import Windows
 
-PORT = 8000
-PHONE_APP = Path(__file__).parent.parent / "phone" / "dist"
+PORT = int(os.environ.get("SIDEDECK_PORT", 8000))
 CURSOR_GAP = 0.012  # seconds between cursor updates
 SERVER_OPTIONS = {
     "host": "0.0.0.0",
@@ -190,6 +190,22 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
                     await broadcast(by_name[name])  # phones update straight away
             return settings.values
 
+        @app.get("/api/pairing.svg", dependencies=[Depends(mac_only)])
+        def pairing_code(by_name: bool = False) -> Response:
+            return Response(qr_svg(PORT, by_name), media_type="image/svg+xml",
+                            headers={"Cache-Control": "no-store"})
+
+        @app.get("/api/permissions", dependencies=[Depends(mac_only)])
+        def read_permissions() -> dict:
+            return permissions.status()
+
+        @app.put("/api/permissions/{name}", dependencies=[Depends(mac_only)])
+        def open_permission(name: str) -> dict:
+            if name not in permissions.PAGES:
+                raise HTTPException(404)
+            permissions.open_page(name)
+            return {}
+
         @app.get("/api/icon/{name}", dependencies=[Depends(mac_only)])
         def any_icon(name: str) -> FileResponse:
             path = Launcher.make_icon(name) if name in installed_apps() else None
@@ -200,6 +216,20 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
     if PHONE_APP.exists():  # the built React app; must come after the routes above
         app.mount("/", StaticFiles(directory=PHONE_APP, html=True))
     return app
+
+
+def make_plugins(settings: Settings) -> list[Plugin]:
+    return [
+        Look(settings),
+        Spotify(),
+        System(),
+        Media(),
+        Stats(),
+        WhatsApp(),
+        Launcher(settings),
+        Windows(),
+        Cursor(settings),
+    ]
 
 
 def already_running() -> bool:
@@ -241,21 +271,10 @@ def main() -> None:
         sys.exit("Sidedeck is already running. To show the pairing code, add --qr")
 
     settings = Settings()
-    plugins = [
-        Look(settings),
-        Spotify(),
-        System(),
-        Media(),
-        Stats(),
-        WhatsApp(),
-        Launcher(settings),
-        Windows(),
-        Cursor(settings),
-    ]
     if sys.stdout.isatty():  # in the background, the code would leak the token into a log
         print_qr(PORT, args.by_name)
         print(f"Choose apps and colours: http://127.0.0.1:{PORT}/settings\n")
-    uvicorn.run(create_app(plugins, get_token(), settings), **SERVER_OPTIONS)
+    uvicorn.run(create_app(make_plugins(settings), get_token(), settings), **SERVER_OPTIONS)
 
 
 if __name__ == "__main__":

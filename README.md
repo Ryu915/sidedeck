@@ -23,7 +23,19 @@ Not affiliated with Spotify or WhatsApp.
 
 Python (FastAPI, WebSocket, AppleScript) on the Mac, and React on the phone.
 
-## Run it
+## Mac app
+
+```sh
+./mac/build.sh
+```
+
+Then drag `mac/dist/Sidedeck.app` to Applications. It lives in the menu bar, and its window has a live preview,
+the pairing code, permissions and every setting.
+
+The app isn't signed with an Apple developer certificate, so macOS treats each new build as a different app.
+After rebuilding, remove Sidedeck from the permission lists and add it again.
+
+## Run it from Terminal
 
 Needs macOS, [uv](https://docs.astral.sh/uv/) and Node.js.
 
@@ -56,8 +68,8 @@ This needs a phone that can look up `.local` names.
 
 ## Settings
 
-With Sidedeck running, open http://127.0.0.1:8000/settings on the Mac. Changes appear on the phone straight away.
-They're saved in `server/config.json`, which Git ignores.
+Open the Mac app's window, or http://127.0.0.1:8000/settings on the Mac. Changes appear on the phone straight away.
+They're saved in `~/Library/Application Support/Sidedeck`, outside the project.
 
 ## Security
 

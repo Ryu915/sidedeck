@@ -15,6 +15,46 @@ const AppIcon = ({ name }) => (
   <img src={`/api/icon/${encodeURIComponent(name)}`} alt="" loading="lazy" onError={(e) => { e.target.style.visibility = 'hidden' }} />
 )
 
+const PERMISSIONS = {
+  accessibility: ['Accessibility', 'Lock, media keys, window switching, cursor and unread count'],
+  screen: ['Screen Recording', 'Screenshots and recordings'],
+  files: ['Full Disk Access', 'WhatsApp messages'],
+}
+
+/** A small live copy of the phone's screen, drawn at real size and scaled down. */
+function LivePreview({ settings }) {
+  const frame = useRef(null)
+  const show = () => frame.current?.contentWindow.postMessage(settings, location.origin)
+  useEffect(() => {
+    show()
+    window.addEventListener('message', show) // the frame says when it's ready
+    return () => window.removeEventListener('message', show)
+  })
+  return <div className="preview"><iframe ref={frame} src="/preview" title="Phone preview" tabIndex={-1} inert /></div>
+}
+
+function Pairing() {
+  const [byName, setByName] = useState(false)
+  return <>
+    <img className="qr" src={`/api/pairing.svg?by_name=${byName}`} alt="Pairing code to scan with your phone" />
+    <p className="quiet">Scan with your phone, on the same Wi-Fi. Keep it private.</p>
+    <label className="line"><input type="checkbox" checked={byName} onChange={(e) => setByName(e.target.checked)} />Use my Mac’s name, so it keeps working if the address changes</label>
+  </>
+}
+
+function Permissions() {
+  const [status, setStatus] = useState({})
+  useEffect(() => {
+    const check = () => fetch('/api/permissions').then((r) => r.json()).then(setStatus, () => {})
+    check()
+    const timer = setInterval(check, 3000)
+    return () => clearInterval(timer)
+  }, [])
+  return <ul>{Object.entries(PERMISSIONS).map(([key, [name, use]]) => (
+    <li key={key}><span>{name}<small>{use}</small></span>
+      {status[key] ? <em>On</em> : <button className="text" onClick={() => fetch(`/api/permissions/${key}`, { method: 'PUT' })}>Turn on</button>}</li>))}</ul>
+}
+
 /** Opened on the Mac at /settings. Every change saves itself and shows on the phone. */
 export default function Settings() {
   const [settings, setSettings] = useState(null)
@@ -51,8 +91,9 @@ export default function Settings() {
   const found = installed.filter((a) => !apps.includes(a) && a.toLowerCase().includes(search.trim().toLowerCase()))
 
   return (
-    <main className="settings">
+    <main className="settings" style={{ '--accent': settings.accent }}>
       <header><h1>Sidedeck settings</h1><p role="status">{status}</p></header>
+      <LivePreview settings={settings} />
       <section>
         <h2>Quick apps</h2>
         <ol>{apps.map((app, i) => (
@@ -68,6 +109,14 @@ export default function Settings() {
           {!found.length && <li>No apps match</li>}</ul>
       </section>
       <section>
+        <h2>Glass</h2>
+        {[['glass', 'Strength'], ['glow', 'Glow']].map(([key, label]) => (
+          <label key={key} className="line">{label}<input type="range" min={0} max={100} value={settings[key]}
+            onChange={(e) => change({ [key]: Number(e.target.value) })} /><output>{settings[key]}</output></label>))}
+        <label className="line">Player side
+          <select value={settings.playerSide} onChange={(e) => change({ playerSide: e.target.value })}>
+            <option value="right">Right</option><option value="left">Left</option>
+          </select></label>
         <h2>Icons</h2>
         <label className="line">Size<input type="range" min={28} max={72} value={settings.iconSize}
           onChange={(e) => change({ iconSize: Number(e.target.value) })} /><output>{settings.iconSize}</output></label>
@@ -86,6 +135,8 @@ export default function Settings() {
           <label key={key} className="line"><input type="checkbox" checked={panels[key]}
             onChange={(e) => change({ panels: { ...panels, [key]: e.target.checked } })} />{label}</label>))}
       </section>
+      <section><h2>Pair a phone</h2><Pairing /></section>
+      <section><h2>Permissions</h2><Permissions /></section>
     </main>
   )
 }
