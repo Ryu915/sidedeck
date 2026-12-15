@@ -1,10 +1,11 @@
-"""Live CPU, memory, storage, battery and network figures."""
+"""Live CPU, temperature, memory, storage, battery and network figures."""
 
 import time
 
 import psutil
 
 from plugins.base import Plugin
+from temperature import ChipTemperature
 
 # macOS keeps your files on a separate "Data" volume, so "/" alone looks too empty.
 DISK = "/System/Volumes/Data" if psutil.MACOS else "/"
@@ -20,6 +21,7 @@ class Stats(Plugin):
         self.last_time = time.monotonic()
         self.last_net = psutil.net_io_counters()
         self.last_state: dict = {}
+        self.chip = ChipTemperature()
 
     def state(self) -> dict:
         # CPU and network are measured *since the last check*. If a second phone
@@ -32,6 +34,7 @@ class Stats(Plugin):
         battery = psutil.sensors_battery()  # None on a desktop Mac
         self.last_state = {
             "cpu": round(psutil.cpu_percent()),
+            "temperature": self.chip.read(),  # Celsius, or None
             "memory": round(psutil.virtual_memory().percent),
             "disk": round(psutil.disk_usage(DISK).percent),
             "battery": round(battery.percent) if battery else None,
