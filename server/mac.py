@@ -43,10 +43,6 @@ def open_app(name: str) -> None:
     _run(["open", "-a", name])
 
 
-def open_url(url: str) -> None:
-    _run(["open", url])
-
-
 def lock_screen() -> None:
     # Presses Control-Command-Q, the Mac's own lock shortcut.
     run_applescript(
