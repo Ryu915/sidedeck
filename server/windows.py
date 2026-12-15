@@ -37,10 +37,11 @@ end run
 
 CLICK_MENU = """
 on run argv
-    set {processName, position, expected} to argv
+    -- Not called "position", because System Events already uses that word.
+    set {processName, itemNumber, expectedTitle} to argv
     tell application "System Events" to tell process processName
-        set target to menu item (position as integer) of menu 1 of menu bar item "Window" of menu bar 1
-        if name of target is expected then click target
+        set target to menu item (itemNumber as integer) of menu 1 of menu bar item "Window" of menu bar 1
+        if name of target is expectedTitle then click target
     end tell
 end run
 """
