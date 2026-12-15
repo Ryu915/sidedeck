@@ -6,15 +6,14 @@ function Icon({ app }) {
   return <img src={`/icons/${encodeURIComponent(app)}`} alt="" onError={() => setMissing(true)} />
 }
 
-export default function Launcher({ state, send }) {
+export default function Launcher({ apps, showNames, send }) {
   return (
-    <section aria-label="Open on your Mac">
-      <h2>Open on your Mac</h2>
-      <div className="apps">
-        {state.apps.map((app) => (
-          <button key={app} onClick={() => send('launcher', 'open', app)}><Icon app={app} />{app}</button>
-        ))}
-      </div>
-    </section>
+    <nav className="apps" aria-label="Open on your Mac">
+      {apps.map((app) => (
+        <button key={app} aria-label={`Open ${app}`} onClick={() => send('launcher', 'open', app)}>
+          <Icon app={app} />{showNames && <span>{app}</span>}
+        </button>
+      ))}
+    </nav>
   )
 }

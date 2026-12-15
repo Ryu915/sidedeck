@@ -68,13 +68,22 @@ Macs announce a name ending in `.local` on the network, using a system called mD
 **How are CPU and network speed measured?**
 Both compare two readings. Network speed is bytes now, minus bytes last time, divided by the seconds in between.
 
+**How do WhatsApp messages get to the phone?**
+WhatsApp has no interface for other programs, but macOS saves recent notifications in a SQLite database.
+`whatsapp.py` reads WhatsApp's rows from it. Each row holds a property list, Apple's version of JSON, with the sender and text.
+The limits: Apple doesn't document this database, so an update could change it, and it only has messages that produced a notification.
+
+**How do settings reach the phone without a restart?**
+The plug-ins share one `Settings` object. Saving replaces its values, then the server broadcasts the new state to every phone.
+
 ## Security
 
 - **Pairing:** the server creates a random 32-byte token. The QR code puts it after `#` in the address, a part browsers never send to servers.
 - **Allowlist:** the phone sends an action's name, and the server looks it up in a dictionary. Unknown names are refused.
 - **No injection:** numbers are checked and limited. Commands run as lists of arguments, without a shell.
-- **Private data:** phone numbers stay on the Mac. The phone only receives names.
-- **Known weakness:** traffic uses plain HTTP, so someone on the same Wi-Fi could read the token. HTTPS would fix that.
+- **Settings:** `mac_only` in `main.py` accepts requests only from this Mac, and checks the Host header to stop DNS rebinding.
+- **Messages:** the query asks for WhatsApp's entries only, opens the database read-only, and stores nothing.
+- **Known weakness:** traffic uses plain HTTP, so someone on the same Wi-Fi could read the token and messages. HTTPS would fix that.
 
 ## When things go wrong
 
@@ -99,6 +108,8 @@ Both compare two readings. Network speed is bytes now, minus bytes last time, di
    ```
 2. Import it in `main.py` and add `Music()` to the `plugins` list.
 3. Create `phone/src/panels/Music.jsx` with a button that calls `send('music', 'playpause')`, and show it in `App.jsx`.
+
+To only open an app, you don't need a plug-in. Add it on the settings page.
 
 ## Practise explaining it
 
