@@ -3,7 +3,10 @@
 This isn't Spotify's Web API, so it needs no Premium and no developer account.
 """
 
-from mac import run_applescript
+import threading
+import time
+
+from mac import MacError, open_app, run_applescript
 from plugins.base import Plugin, to_int
 
 SEPARATOR = "\x1f"  # a character that never appears in song names
@@ -36,6 +39,7 @@ def parse_state(output: str) -> dict:
      shuffle, repeat, track_id) = output.split(SEPARATOR)
     return {
         "status": status,  # "playing" or "paused"
+        "id": track_id,
         "title": title,
         "artist": artist,
         "album": album,
@@ -60,7 +64,11 @@ class Spotify(Plugin):
             "shuffle": lambda _: tell("set shuffling to not shuffling"),
             "repeat": lambda _: tell("set repeating to not repeating"),
             "seek": self.seek,
+            "restart": lambda _: self.restart(),
         }
+        self.restarting: dict | None = None  # what to show on the phone meanwhile
+        self.restart_lock = threading.Lock()
+        self.restarted_at = float("-inf")
 
     def seek(self, value) -> None:
         # The phone sends milliseconds, but Spotify expects seconds here.
@@ -72,4 +80,53 @@ class Spotify(Plugin):
         )
 
     def state(self) -> dict:
+        shown = self.restarting  # don't talk to Spotify while it's closing
+        return shown or self.read()
+
+    def read(self) -> dict:
         return parse_state(run_applescript(STATE_SCRIPT))
+
+    def restart(self) -> str | None:
+        """Quit Spotify, open it again, and carry on from the same place."""
+        if not self.restart_lock.acquire(blocking=False):
+            return None  # already restarting
+        try:
+            if time.monotonic() - self.restarted_at < 2:
+                return None  # an extra tap that was waiting in line
+            before = self.read()
+            self.restarting = {**before, "status": "paused", "restarting": True}
+            if before["status"] != "closed":
+                tell("quit")
+                self.wait_until_closed()
+            open_app("Spotify", background=True)
+            return self.resume(before)
+        finally:
+            self.restarting = None
+            self.restarted_at = time.monotonic()
+            self.restart_lock.release()
+
+    def wait_until_closed(self) -> None:
+        for _ in range(20):
+            if run_applescript('return application "Spotify" is running') == "false":
+                return
+            time.sleep(0.5)
+        raise MacError("Spotify didn't close. Check it on your Mac.")
+
+    def resume(self, before: dict) -> str | None:
+        if "id" not in before:
+            return None  # nothing was playing, so opening it is enough
+        for _ in range(30):  # Spotify needs a few seconds before it answers
+            time.sleep(0.5)
+            try:
+                now = self.read()
+                if before["status"] == "playing" and now["status"] in ("paused", "stopped"):
+                    tell("play")
+                elif "id" in now:
+                    if now["id"] != before["id"]:
+                        return None  # Spotify chose another song, so leave it alone
+                    if abs(now["position"] - before["position"]) < 3000:
+                        return None  # back where it was
+                    self.seek(before["position"])
+            except MacError:
+                pass  # still starting
+        return "Spotify is open, but couldn't return to the same place"

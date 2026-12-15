@@ -21,6 +21,62 @@ def test_spotify_state_is_parsed():
     assert state["isAd"] is False
 
 
+class FakeSpotify:
+    """Stands in for the real app: it forgets its position when reopened."""
+
+    def __init__(self, monkeypatch, status="playing", reopens_with="spotify:track:a"):
+        self.status, self.track, self.position = status, "spotify:track:a", 90
+        self.reopens_with = reopens_with
+        self.log = []
+        monkeypatch.setattr(spotify, "run_applescript", self.script)
+        monkeypatch.setattr(spotify, "open_app", self.open)
+        monkeypatch.setattr(spotify.time, "sleep", lambda _: None)
+
+    def open(self, _name, background=False):
+        self.log.append("open")
+        self.status, self.track, self.position = "paused", self.reopens_with, 0
+
+    def script(self, source, *args):
+        if source == spotify.STATE_SCRIPT:
+            if self.status == "closed":
+                return "closed"
+            return "\x1f".join([self.status, "Song", "Artist", "Album", "", "180000",
+                               str(self.position * 1000), "false", "false", self.track])
+        if "is running" in source:
+            return "false" if self.status == "closed" else "true"
+        if args:
+            self.position = int(args[0])
+        elif source.endswith("to quit"):
+            self.log.append("quit")
+            self.status = "closed"
+        elif source.endswith("to play"):
+            self.status = "playing"
+        return ""
+
+
+@pytest.mark.parametrize("status", ["playing", "paused"])
+def test_restart_returns_to_the_same_place(monkeypatch, status):
+    app = FakeSpotify(monkeypatch, status)
+    plugin = spotify.Spotify()
+    assert plugin.actions["restart"](None) is None
+    assert app.log == ["quit", "open"]
+    assert (app.status, app.position) == (status, 90)
+    plugin.actions["restart"](None)  # a second tap that was waiting
+    assert app.log == ["quit", "open"]
+
+
+def test_restart_leaves_a_different_song_alone(monkeypatch):
+    app = FakeSpotify(monkeypatch, reopens_with="spotify:track:b")
+    spotify.Spotify().actions["restart"](None)
+    assert (app.status, app.position) == ("playing", 0)
+
+
+def test_restart_just_opens_a_closed_app(monkeypatch):
+    app = FakeSpotify(monkeypatch, status="closed")
+    spotify.Spotify().actions["restart"](None)
+    assert app.log == ["open"] and app.status == "paused"
+
+
 def test_spotify_closed():
     assert spotify.parse_state("closed") == {"status": "closed"}
 

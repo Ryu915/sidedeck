@@ -8,6 +8,7 @@ Not affiliated with Spotify or WhatsApp.
 ## Features
 
 - Play, pause, skip, seek, shuffle and repeat for the Spotify desktop app
+- Restart Spotify and carry on from the same place
 - Live song title, artist and cover
 - Mac volume, mute, lock, screen off, screenshots and screen recording
 - Tap an app icon again to move through its windows, across Chrome profiles too
