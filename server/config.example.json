@@ -3,6 +3,9 @@
   "iconSize": 40,
   "showNames": false,
   "accent": "#2bb3ff",
+  "glass": 70,
+  "glow": 50,
+  "playerSide": "right",
   "cursorEdge": "right",
   "panels": { "whatsapp": true, "system": true, "media": true, "stats": true }
 }
