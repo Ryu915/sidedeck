@@ -5,6 +5,10 @@ Turns a spare phone into a control panel for a Mac: Spotify controls, WhatsApp n
 It controls the apps already open on the Mac, so it needs no Spotify Premium, API keys or cloud service.
 Not affiliated with Spotify or WhatsApp.
 
+![Sidedeck on a phone held sideways, showing app icons, messages, Mac controls and the Spotify player](docs/screenshot.png)
+
+The messages and song shown are made up.
+
 ## Features
 
 - Play, pause, skip, seek, shuffle and repeat for the Spotify desktop app
@@ -25,48 +29,82 @@ Not affiliated with Spotify or WhatsApp.
 
 Python (FastAPI, WebSocket, AppleScript) on the Mac, and React on the phone.
 
-## Mac app
+## Install
+
+You need:
+
+- A Mac. It's been tested only on Apple silicon; the temperature reading may be missing on Intel Macs.
+- A phone with a modern browser, on the same Wi-Fi. It's designed for Android, held sideways.
+- [uv](https://docs.astral.sh/uv/), which installs Python 3.13 for you, and [Node.js](https://nodejs.org) 22 or newer.
+  With [Homebrew](https://brew.sh): `brew install uv node`
+- The Spotify and WhatsApp desktop apps, for those two panels.
+
+### 1. Build and open the Mac app
 
 ```sh
-./mac/build.sh
+git clone https://github.com/Ryu915/sidedeck.git
+cd sidedeck
+./mac/build.sh --install
 ```
 
-Then drag `mac/dist/Sidedeck.app` to Applications. It lives in the menu bar, and its window has a live preview,
-the pairing code, permissions and every setting.
+This puts Sidedeck in Applications and opens it. It lives in the menu bar, not the Dock.
+Its window has a live preview, the pairing code, permissions and every setting.
 
-The app isn't signed with an Apple developer certificate, so macOS treats each new build as a different app.
-After rebuilding, remove Sidedeck from the permission lists and add it again.
+### 2. Allow permissions
 
-## Run it from Terminal
+Click **Turn on** beside each one in Sidedeck's window, then quit and reopen Sidedeck.
+If it isn't in the list macOS shows, click **+** and choose it from Applications.
 
-Needs macOS, [uv](https://docs.astral.sh/uv/) and Node.js.
+| Permission | Used for |
+|---|---|
+| Accessibility | Unread count, lock, media keys, window switching and the cursor |
+| Screen Recording | Screenshots and recordings |
+| Full Disk Access | WhatsApp notifications |
+
+Each is optional, and only its own features stop working without it. Full Disk Access is broad, so skip it if you
+don't need messages. macOS also asks before Sidedeck first controls Spotify or uses the local network.
+
+### 3. Pair the phone
+
+Scan the code under **Pair a phone** with the phone's camera. Tap the page once, so the screen can stay on.
+
+### Updating
+
+```sh
+git pull
+./mac/build.sh --install
+```
+
+The app isn't signed with an Apple developer certificate, so macOS treats each build as a new app.
+Remove Sidedeck from the three permission lists and add it again.
+
+## Run it from Terminal instead
+
+Useful while changing the code. Quit the Mac app first, because only one copy can run at a time.
 
 ```sh
 cd phone && npm install && npm run build
 cd ../server && uv run main.py
 ```
 
-Scan the QR code with the phone. macOS asks for permission to control Spotify the first time.
-Some features need permission under System Settings > Privacy & Security:
+Permissions then belong to your terminal app, and Full Disk Access would apply to everything you run in it.
 
-| Permission | Used for |
+| Option | What it does |
 |---|---|
-| Accessibility | Unread count, Lock, media keys, window switching and the cursor |
-| Screen Recording | Screenshots and recordings |
-| Full Disk Access | WhatsApp notifications |
+| `--qr` | Show the pairing code again |
+| `--by-name` | Pair using the Mac's name, so a new Wi-Fi address doesn't break pairing |
+| `--reset` | Unpair every phone |
+| `--install`, `--uninstall` | Start at login, or stop doing so |
 
-Full Disk Access is broad: it applies to everything run from the program you give it to. Skip it if you don't need messages.
+## If something doesn't work
 
-## Start at login
-
-```sh
-uv run main.py --install      # start now and at every login
-uv run main.py --uninstall    # undo it
-uv run main.py --qr           # show the pairing code again
-```
-
-Add `--by-name` to pair using the Mac's name instead of its Wi-Fi address, so a new address doesn't break pairing.
-This needs a phone that can look up `.local` names.
+| Problem | Try |
+|---|---|
+| The phone can't connect | Check both are on the same Wi-Fi, not a guest network, and that the Mac's firewall allows Sidedeck |
+| It stopped connecting after a while | The Mac's address may have changed. Scan the code again, or pair using the Mac's name |
+| Permissions are on but features fail | Remove Sidedeck from the list, add it again, then reopen it |
+| "Sidedeck is already running" | Quit the other copy, in the menu bar or Terminal |
+| The phone's screen turns off | Tap the page once, and turn off battery saver |
 
 ## Settings
 
@@ -86,5 +124,16 @@ They're saved in `~/Library/Application Support/Sidedeck`, outside the project.
 cd server && uv run pytest      # tests
 cd phone && npm run dev         # live-reloading screen, with the server also running
 ```
+
+Each change gets its own branch, such as `feat/…`, `fix/…` or `docs/…`, and a pull request into `main`.
+GitHub runs the tests and builds the phone page on each one. Commit messages follow
+[Conventional Commits](https://www.conventionalcommits.org).
+
+| Folder | Contents |
+|---|---|
+| `server/` | The Python server, with one file per feature in `plugins/` |
+| `phone/` | The React page, with one file per panel in `src/panels/` |
+| `mac/` | What's needed to build the Mac app |
+| `docs/` | How it all works |
 
 [How it works](docs/HOW_IT_WORKS.md) explains the design in detail.
