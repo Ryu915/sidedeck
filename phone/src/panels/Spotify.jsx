@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
+import { Music2, Pause, Play, Repeat, RotateCw, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import Slider from '../Slider'
 
 const clock = (ms) => {
@@ -56,8 +56,10 @@ export default function Spotify({ state, system, send }) {
         <div className="cover">{state.art ? <img src={state.art} alt="" /> : <Music2 size={40} aria-hidden />}</div>
         <div className="song">
           <h1>{state.title}</h1>
-          <p>{state.isAd ? 'Advertisement' : state.artist}</p>
+          <p>{state.restarting ? 'Restarting Spotify…' : state.isAd ? 'Advertisement' : state.artist}</p>
         </div>
+        <button className="icon-button restart" aria-label="Restart Spotify" disabled={state.restarting} onClick={() => tap('restart')}>
+          <RotateCw size={18} /></button>
       </div>
       <div className="seek">
         <Slider label="Position" value={position} max={state.duration} valueText={clock} onCommit={(ms) => tap('seek', ms)} />

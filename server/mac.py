@@ -40,8 +40,8 @@ def run_applescript(script: str, *args: str) -> str:
     return _run(["osascript", "-e", script, *args])
 
 
-def open_app(name: str) -> None:
-    _run(["open", "-a", name])
+def open_app(name: str, background: bool = False) -> None:
+    _run(["open", *(["-g"] if background else []), "-a", name])
 
 
 def lock_screen() -> None:

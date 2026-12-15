@@ -116,7 +116,9 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .cover { flex: none; height: min(100%, 190px); max-width: 46%; aspect-ratio: 1; border-radius: 4px; overflow: hidden; color: var(--quiet); display: grid; place-items: center; }
 .cover:not(:has(img)) { box-shadow: inset 0 0 0 1px var(--line); }
 .cover img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
-.song { min-width: 0; }
+.song { min-width: 0; flex: 1; }
+.restart { align-self: flex-start; margin: -6px -10px 0 -8px; color: var(--quiet); }
+.restart:disabled { opacity: .4; }
 .song h1 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .song p { color: var(--quiet); margin-top: 4px; }
 .times { display: flex; justify-content: space-between; color: var(--quiet); font-size: .75rem; font-variant-numeric: tabular-nums; margin-top: -6px; }
