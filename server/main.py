@@ -168,6 +168,7 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
         return FileResponse(path)
 
     if settings:
+        @app.get("/preview", dependencies=[Depends(mac_only)])
         @app.get("/settings", dependencies=[Depends(mac_only)])
         def settings_page() -> FileResponse:
             return FileResponse(PHONE_APP / "index.html")

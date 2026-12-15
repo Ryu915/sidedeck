@@ -30,6 +30,12 @@ def check(new: dict, defaults: dict) -> dict:
         raise ValueError("Icon size must be from 28 to 72")
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(settings["accent"])):
         raise ValueError("Accent must be a colour like #2bb3ff")
+    for name in ("glass", "glow"):
+        amount = settings[name]
+        if isinstance(amount, bool) or not isinstance(amount, int) or not 0 <= amount <= 100:
+            raise ValueError(f"{name.title()} must be from 0 to 100")
+    if settings["playerSide"] not in ("left", "right"):
+        raise ValueError("Player side must be left or right")
     if settings["cursorEdge"] not in ("off", "left", "right"):
         raise ValueError("Cursor edge must be off, left or right")
     if not isinstance(panels, dict):
@@ -39,6 +45,9 @@ def check(new: dict, defaults: dict) -> dict:
         "iconSize": size,
         "showNames": bool(settings["showNames"]),
         "accent": settings["accent"],
+        "glass": settings["glass"],
+        "glow": settings["glow"],
+        "playerSide": settings["playerSide"],
         "cursorEdge": settings["cursorEdge"],
         "panels": {name: bool(panels.get(name, True)) for name in defaults["panels"]},
     }
