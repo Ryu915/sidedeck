@@ -2,10 +2,15 @@
 
 import json
 import re
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).parent
-DATA = HERE / "data"  # created at runtime and ignored by Git
+# Inside the Mac app, the phone screen is packed next to this file.
+PHONE_APP = HERE / "phone" if getattr(sys, "frozen", False) else HERE.parent / "phone" / "dist"
+# Settings and the pairing token live outside the project, where Mac apps keep
+# their data. The app and the Terminal version share them.
+DATA = Path.home() / "Library" / "Application Support" / "Sidedeck"
 APP_FOLDERS = [
     Path("/Applications"),
     Path("/Applications/Utilities"),
@@ -56,7 +61,7 @@ def check(new: dict, defaults: dict) -> dict:
 class Settings:
     """Shared by the plug-ins, so a saved change applies without a restart."""
 
-    def __init__(self, path: Path = HERE / "config.json") -> None:
+    def __init__(self, path: Path = DATA / "config.json") -> None:
         self.path = path
         self.defaults = json.loads((HERE / "config.example.json").read_text())
         saved = json.loads(path.read_text()) if path.exists() else {}
@@ -64,4 +69,5 @@ class Settings:
 
     def save(self, new: dict) -> None:
         self.values = check(new, self.defaults)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self.values, indent=2) + "\n")
