@@ -76,6 +76,11 @@ export default function Settings() {
         <div className="swatches">{Object.entries(ACCENTS).map(([name, colour]) => (
           <button key={name} aria-label={name} aria-pressed={settings.accent === colour} style={{ background: colour }} onClick={() => change({ accent: colour })} />))}
           <label>Custom<input type="color" value={settings.accent} onChange={(e) => change({ accent: e.target.value })} /></label></div>
+        <h2>Mac cursor</h2>
+        <label className="line">Push past this edge to reach the phone
+          <select value={settings.cursorEdge} onChange={(e) => change({ cursorEdge: e.target.value })}>
+            <option value="right">Right</option><option value="left">Left</option><option value="off">Off</option>
+          </select></label>
         <h2>Panels</h2>
         {Object.entries(PANELS).map(([key, label]) => (
           <label key={key} className="line"><input type="checkbox" checked={panels[key]}

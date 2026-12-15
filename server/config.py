@@ -30,6 +30,8 @@ def check(new: dict, defaults: dict) -> dict:
         raise ValueError("Icon size must be from 28 to 72")
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(settings["accent"])):
         raise ValueError("Accent must be a colour like #2bb3ff")
+    if settings["cursorEdge"] not in ("off", "left", "right"):
+        raise ValueError("Cursor edge must be off, left or right")
     if not isinstance(panels, dict):
         raise ValueError("Panels must be on or off")
     return {
@@ -37,6 +39,7 @@ def check(new: dict, defaults: dict) -> dict:
         "iconSize": size,
         "showNames": bool(settings["showNames"]),
         "accent": settings["accent"],
+        "cursorEdge": settings["cursorEdge"],
         "panels": {name: bool(panels.get(name, True)) for name in defaults["panels"]},
     }
 

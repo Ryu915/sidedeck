@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Maximize, Minimize } from 'lucide-react'
 import { useRemote } from './useRemote'
+import RemoteCursor from './RemoteCursor'
 import Launcher from './panels/Launcher'
 import Spotify from './panels/Spotify'
 import Stats from './panels/Stats'
@@ -52,6 +53,7 @@ export default function App() {
         </div>
         {spotify && <Spotify state={spotify} system={system} send={send} />}
       </div>
+      <RemoteCursor connected={connected} send={send} />
       {!connected ? <p className="toast" role="status">Lost your Mac. Reconnecting…</p>
         : notice && <p className="toast" role="status">{notice}</p>}
     </main>

@@ -7,11 +7,13 @@ Not affiliated with Spotify or WhatsApp.
 
 ## Features
 
-- Play, pause, skip, seek, volume, shuffle and repeat for the Spotify desktop app
+- Play, pause, skip, seek, shuffle and repeat for the Spotify desktop app
 - Live song title, artist and cover
-- Mac volume, mute, lock, screen off and screenshots
+- Mac volume, mute, lock, screen off, screenshots and screen recording
+- Switch between Chrome profiles, and between Chrome and VS Code windows
+- Push the Mac's cursor past the screen edge to use it on the phone
 - Media keys for other apps, such as YouTube in a browser
-- Live CPU, memory, storage, battery and network figures
+- Live CPU, chip temperature, memory, storage, battery and network figures
 - Read WhatsApp notifications, and see the unread count
 - Choose apps, icon size, colours and panels from a settings page on the Mac
 - Open chosen Mac apps with one tap
@@ -35,8 +37,8 @@ Some features need permission under System Settings > Privacy & Security:
 
 | Permission | Used for |
 |---|---|
-| Accessibility | Unread count, Lock and media keys |
-| Screen Recording | Screenshots |
+| Accessibility | Unread count, Lock, media keys, window switching and the cursor |
+| Screen Recording | Screenshots and recordings |
 | Full Disk Access | WhatsApp notifications |
 
 Full Disk Access is broad: it applies to everything run from the program you give it to. Skip it if you don't need messages.
