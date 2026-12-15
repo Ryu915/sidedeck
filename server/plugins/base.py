@@ -18,6 +18,12 @@ class Plugin:
         """What the phone should show right now."""
         return {}
 
+    def start(self, push: Callable[[dict], None]) -> None:
+        """Runs once at startup. `push` sends a message to the phone at any time."""
+
+    def stop(self) -> None:
+        """Runs when the server closes, for tidying up."""
+
 
 def to_int(value: Any, low: int, high: int) -> int:
     """Check a number from the phone and keep it within limits."""

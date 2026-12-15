@@ -1,10 +1,10 @@
-import { Camera, Lock, MonitorOff, Play, SkipBack, SkipForward } from 'lucide-react'
+import { Camera, Circle, Lock, MonitorOff, Play, SkipBack, SkipForward, Square } from 'lucide-react'
 
 const Button = ({ label, icon: Icon, ...props }) => (
   <button className="icon-button" aria-label={label} title={label} {...props}><Icon size={19} /></button>
 )
 
-export default function System({ showSystem, showMedia, send }) {
+export default function System({ recording, showSystem, showMedia, send }) {
   const system = (action) => send('system', action)
   const media = (action) => send('media', action)
   return (
@@ -18,6 +18,7 @@ export default function System({ showSystem, showMedia, send }) {
         {showSystem && <div className="group">
           <Button label="Lock" icon={Lock} onClick={() => system('lock')} />
           <Button label="Screen off" icon={MonitorOff} onClick={() => system('sleep_display')} />
+          <Button label={recording ? 'Stop recording' : 'Record screen'} icon={recording ? Square : Circle} aria-pressed={recording} onClick={() => system('record')} />
           <Button label="Screenshot" icon={Camera} onClick={() => system('screenshot')} />
         </div>}
       </div>

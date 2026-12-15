@@ -88,6 +88,8 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
         yield
         for task in tasks:
             task.cancel()
+        for plugin in plugins:
+            await asyncio.to_thread(plugin.stop)
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
