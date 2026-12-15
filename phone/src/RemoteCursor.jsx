@@ -28,6 +28,9 @@ export default function RemoteCursor({ connected, send }) {
     let y = 0
     let hovered = null
     let pressed = null // the button or slider the mouse went down on
+    let drawnX = 0 // where the dot is drawn, which glides towards x and y
+    let drawnY = 0
+    let frame = 0
 
     const under = (selector) => document.elementFromPoint(x, y)?.closest(selector) ?? null
     const hover = (element) => {
@@ -36,9 +39,25 @@ export default function RemoteCursor({ connected, send }) {
       hovered = element
     }
     const letGo = () => {
-      if (pressed?.type === 'range') pressed.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+      if (pressed?.type === 'range') {
+        slideTo(pressed, x)
+        pressed.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+      }
       pressed = null
       dot.current.classList.remove('pressed')
+    }
+
+    // Wi-Fi delivers updates unevenly, which looks jerky. Drawing once per screen
+    // refresh, and covering most of the remaining distance each time, smooths it.
+    function draw() {
+      drawnX += (x - drawnX) * 0.6
+      drawnY += (y - drawnY) * 0.6
+      const arrived = Math.abs(x - drawnX) + Math.abs(y - drawnY) < 0.5
+      dot.current.style.transform = `translate3d(${arrived ? x : drawnX}px, ${arrived ? y : drawnY}px, 0)`
+      // Finding what's underneath is slow, so do it here and not for every message.
+      if (pressed?.type === 'range') slideTo(pressed, x)
+      else hover(under('button'))
+      frame = arrived ? 0 : requestAnimationFrame(draw)
     }
 
     function onCursor({ detail }) {
@@ -46,13 +65,17 @@ export default function RemoteCursor({ connected, send }) {
         letGo()
         hover(null)
         dot.current.hidden = true
+        cancelAnimationFrame(frame)
+        frame = 0
       } else if ('x' in detail) {
         x = detail.x
         y = detail.y
-        dot.current.hidden = false
-        dot.current.style.transform = `translate(${x}px, ${y}px)`
-        if (pressed?.type === 'range') slideTo(pressed, x)
-        else hover(under('button'))
+        if (dot.current.hidden) { // just arrived, so start here and don't glide in
+          dot.current.hidden = false
+          drawnX = x
+          drawnY = y
+        }
+        frame ||= requestAnimationFrame(draw)
       } else if ('scroll' in detail) {
         under('.messages ul, .apps, .choices')?.scrollBy(0, detail.scroll)
       } else if (detail.pressed) {
@@ -68,7 +91,7 @@ export default function RemoteCursor({ connected, send }) {
       }
     }
     window.addEventListener('mac-cursor', onCursor)
-    return () => window.removeEventListener('mac-cursor', onCursor)
+    return () => { window.removeEventListener('mac-cursor', onCursor); cancelAnimationFrame(frame) }
   }, [])
 
   // If the Mac disappears mid-visit, don't leave its cursor behind.
