@@ -1,0 +1,6 @@
+{
+  "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome"],
+  "chats": [
+    { "name": "Example", "phone": "15551234567" }
+  ]
+}
