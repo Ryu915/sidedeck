@@ -131,6 +131,6 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 16px; border: 0; bord
 @media (orientation: portrait) { .switcher { left: 12px; right: 12px; top: 20dvh; width: auto; } }
 
 /* The Mac's cursor while it's visiting the phone */
-.remote-cursor { position: fixed; z-index: 10; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid #fff; background: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 12px var(--accent); pointer-events: none; }
+.remote-cursor { position: fixed; z-index: 10; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid #fff; background: color-mix(in srgb, var(--accent) 60%, transparent); box-shadow: 0 0 12px var(--accent); pointer-events: none; will-change: transform; }
 .remote-cursor.pressed { background: #fff; }
 button.hovered { background: var(--press); }

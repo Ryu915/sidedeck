@@ -29,6 +29,14 @@ from plugins.windows import Windows
 
 PORT = 8000
 PHONE_APP = Path(__file__).parent.parent / "phone" / "dist"
+CURSOR_GAP = 0.012  # seconds between cursor updates
+SERVER_OPTIONS = {
+    "host": "0.0.0.0",
+    "port": PORT,
+    "log_level": "warning",
+    "ws_per_message_deflate": False,  # messages are tiny, so compressing them only adds delay
+    "timeout_graceful_shutdown": 3,
+}
 NOT_PAIRED = 4401  # our own close code; 4000-4999 is reserved for apps
 
 
@@ -86,6 +94,9 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
                         await phone.send_json(message)
                     except (RuntimeError, WebSocketDisconnect):
                         leave(phone)
+            # A mouse can report 1000 times a second, but a screen draws about 60.
+            # Sending every report would queue up on Wi-Fi, and a queue feels like lag.
+            await asyncio.sleep(CURSOR_GAP)
 
     async def keep_updating(plugin: Plugin) -> None:
         while True:
@@ -243,7 +254,7 @@ def main() -> None:
     if sys.stdout.isatty():  # in the background, the code would leak the token into a log
         print_qr(PORT, args.by_name)
         print(f"Choose apps and colours: http://127.0.0.1:{PORT}/settings\n")
-    uvicorn.run(create_app(plugins, get_token(), settings), host="0.0.0.0", port=PORT, log_level="warning")
+    uvicorn.run(create_app(plugins, get_token(), settings), **SERVER_OPTIONS)
 
 
 if __name__ == "__main__":
