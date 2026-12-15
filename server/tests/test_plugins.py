@@ -115,6 +115,7 @@ def test_network_speed():
 def test_stats_are_percentages():
     state = stats.Stats().state()
     assert all(0 <= state[key] <= 100 for key in ("cpu", "memory", "disk"))
+    assert state["temperature"] is None or 0 < state["temperature"] < 130
 
 
 def test_each_media_button_presses_its_own_key(monkeypatch):
