@@ -14,14 +14,13 @@ const SAMPLE = {
 
 /** Shown in a frame on the settings page, which sends it each change. */
 export default function Preview() {
-  const [settings, setSettings] = useState(null)
+  const [view, setView] = useState(null) // { settings, screen }
   useEffect(() => {
-    const receive = (event) => { if (event.origin === location.origin && event.data.accent) setSettings(event.data) }
+    const receive = (event) => { if (event.origin === location.origin && event.data.settings) setView(event.data) }
     window.addEventListener('message', receive)
     window.parent.postMessage('preview-ready', location.origin)
     return () => window.removeEventListener('message', receive)
   }, [])
-  if (!settings) return null
-  const apps = { ...SAMPLE, look: settings, launcher: { apps: settings.apps } }
-  return <Deck apps={apps} connected send={() => {}} />
+  if (!view) return null
+  return <Deck apps={{ ...SAMPLE, look: view.settings }} shown={view.screen} connected send={() => {}} />
 }

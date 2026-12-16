@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Maximize, Minimize } from 'lucide-react'
 import Launcher from './panels/Launcher'
 import Spotify from './panels/Spotify'
@@ -23,30 +23,90 @@ function FullScreenButton() {
   )
 }
 
+/** One screen: its apps, then its panels. Panels that are switched off leave their space to the rest. */
+function Screen({ screen, apps, current, send }) {
+  const { look, spotify, whatsapp, system, stats } = apps
+  const { panels } = screen
+  const controls = (panels.system || panels.media) && system
+  const middle = panels.whatsapp || controls || panels.stats
+  return (
+    // "inert" keeps the screens you can't see out of reach of keyboards and screen readers.
+    <section className="columns" aria-label={screen.name} inert={!current}>
+      <div className="glass dock">
+        <Launcher apps={screen.apps} showNames={look.showNames} send={send} />
+        <FullScreenButton />
+      </div>
+      {middle && <div className="middle">
+        {panels.whatsapp && whatsapp && <WhatsApp state={whatsapp} send={send} />}
+        {controls && <System state={system} showSystem={panels.system} showMedia={panels.media}
+          showVolume={panels.system && !panels.spotify} send={send} />}
+        {panels.stats && stats && <Stats state={stats} />}
+      </div>}
+      {panels.spotify && spotify && <Spotify state={spotify} system={system} send={send} />}
+      {!middle && !panels.spotify && <p className="quiet empty">Choose panels for {screen.name} in Sidedeck on your Mac.</p>}
+    </section>
+  )
+}
+
+const LAST_SCREEN = 'sidedeck.screen'
+
+/** Which screen is showing. The browser does the swiping; this follows along. */
+function useScreens(screens, shown) {
+  const pages = useRef(null)
+  const [current, setCurrent] = useState(() => shown ?? localStorage.getItem(LAST_SCREEN))
+  const index = Math.max(0, screens.findIndex((s) => s.id === current))
+  const ids = screens.map((s) => s.id).join()
+
+  const scrollTo = (i, behavior) => pages.current.scrollTo({ left: i * pages.current.clientWidth, behavior })
+  const go = (i) => scrollTo(Math.max(0, Math.min(screens.length - 1, i)), 'smooth')
+  const onScroll = () => {
+    const screen = screens[Math.round(pages.current.scrollLeft / pages.current.clientWidth)]
+    if (!screen || screen.id === current) return
+    setCurrent(screen.id)
+    if (!shown) localStorage.setItem(LAST_SCREEN, screen.id)
+  }
+
+  // Event handlers below outlive a render, so they read the newest values from here.
+  const latest = useRef(null)
+  latest.current = { index, go }
+
+  // The settings page chooses what its preview shows.
+  useEffect(() => { if (shown) setCurrent(shown) }, [shown])
+  // Stay on the same screen when the phone is turned, or screens are added or moved.
+  useLayoutEffect(() => {
+    const stay = () => scrollTo(latest.current.index, 'instant')
+    stay()
+    window.addEventListener('resize', stay)
+    return () => window.removeEventListener('resize', stay)
+  }, [ids, current === shown])
+
+  // The Mac's cursor swipes too, with a sideways scroll.
+  useEffect(() => {
+    const step = (event) => latest.current.go(latest.current.index + event.detail)
+    window.addEventListener('step-screen', step)
+    return () => window.removeEventListener('step-screen', step)
+  }, [])
+  return { pages, index, go, onScroll }
+}
+
 /** The whole control panel. It only draws what it's given, so settings can preview it too. */
-export default function Deck({ apps, connected, notice, send, children }) {
-  const { look, spotify, whatsapp, system, stats, launcher } = apps
-  const { panels } = look
+export default function Deck({ apps, connected, notice, send, shown, children }) {
+  const { look } = apps
+  const { screens } = look
+  const { pages, index, go, onScroll } = useScreens(screens, shown)
   const style = {
     '--accent': look.accent, '--icon': `${look.iconSize}px`,
     '--glass': look.glass / 100, '--glow': look.glow / 100,
   }
+  const many = screens.length > 1
   return (
-    <main className={`deck ${look.playerSide === 'left' ? 'mirrored' : ''}`} style={style}>
+    <main className={`deck ${look.playerSide === 'left' ? 'mirrored' : ''} ${many ? 'many' : ''}`} style={style}>
       {/* "inert" blocks taps while there's nothing to send them to. */}
-      <div className="columns" inert={!connected}>
-        <div className="glass dock">
-          {launcher && <Launcher apps={launcher.apps} showNames={look.showNames} send={send} />}
-          <FullScreenButton />
-        </div>
-        <div className="middle">
-          {panels.whatsapp && whatsapp && <WhatsApp state={whatsapp} send={send} />}
-          {(panels.system || panels.media) && system &&
-            <System recording={system.recording} showSystem={panels.system} showMedia={panels.media} send={send} />}
-          {panels.stats && stats && <Stats state={stats} />}
-        </div>
-        {spotify && <Spotify state={spotify} system={system} send={send} />}
+      <div className="pages" ref={pages} onScroll={onScroll} inert={!connected}>
+        {screens.map((screen, i) => <Screen key={screen.id} screen={screen} apps={apps} current={i === index} send={send} />)}
       </div>
+      {many && <nav className="dots" aria-label="Screens">{screens.map((screen, i) => (
+        <button key={screen.id} aria-label={screen.name} aria-current={i === index} onClick={() => go(i)} />))}</nav>}
       {children}
       {!connected ? <p className="toast" role="status">Lost your Mac. Reconnecting…</p>
         : notice && <p className="toast" role="status">{notice}</p>}

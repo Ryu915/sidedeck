@@ -1,5 +1,7 @@
 """Tests saving settings, and that only this Mac can change them."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -11,20 +13,38 @@ MAC = ("127.0.0.1", 5000)
 URL = f"http://127.0.0.1:{PORT}"
 
 
+def screen(**changes):
+    return {"id": "a", "name": "A", "apps": [], "panels": {}, **changes}
+
+
 @pytest.fixture
 def settings(tmp_path):
     return Settings(tmp_path / "config.json")
 
 
 def test_saved_settings_survive_a_restart(settings):
-    settings.save({"apps": ["Notion", "Notion"], "iconSize": 50})
+    settings.save({"screens": [screen(apps=["Notion", "Notion"]), screen(id="b")], "iconSize": 50})
     again = Settings(settings.path)
-    assert again.values["apps"] == ["Notion"]
+    assert [s["id"] for s in again.values["screens"]] == ["a", "b"]
+    assert again.values["screens"][0]["apps"] == ["Notion"]
     assert again.values["iconSize"] == 50
 
 
+def test_settings_from_before_screens_become_the_first_screen(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"apps": ["Figma"], "panels": {"stats": False}, "iconSize": 50}))
+    values = Settings(path).values
+    assert len(values["screens"]) == 1
+    assert values["screens"][0]["apps"] == ["Figma"]
+    assert values["screens"][0]["panels"]["stats"] is False
+    assert values["screens"][0]["panels"]["spotify"] is True
+    assert values["iconSize"] == 50
+
+
 @pytest.mark.parametrize("bad", [
-    {"iconSize": 500}, {"iconSize": "big"}, {"accent": "red; }"}, {"apps": ["../x"]}, {"panels": 1},
+    {"iconSize": 500}, {"iconSize": "big"}, {"accent": "red; }"}, {"screens": []}, {"screens": "x"},
+    {"screens": [screen(apps=["../x"])]}, {"screens": [screen(panels=1)]}, {"screens": [screen(name=5)]},
+    {"screens": [screen(id="../x")]}, {"screens": [screen(), screen()]}, {"screens": [screen(id=str(i)) for i in range(11)]},
     {"cursorEdge": "top"}, {"glass": 101}, {"playerSide": "up"},
 ])
 def test_bad_settings_are_refused_and_nothing_changes(settings, bad):

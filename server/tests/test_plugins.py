@@ -98,13 +98,15 @@ def test_volume_rejects_non_numbers(value):
 def test_launcher_opens_only_listed_apps(monkeypatch, tmp_path):
     opened = []
     settings = Settings(tmp_path / "config.json")
-    settings.save({"apps": ["Notion"]})
+    settings.save({"screens": [{"id": "a", "name": "A", "apps": ["Notion"]},
+                               {"id": "b", "name": "B", "apps": ["Figma"]}]})
     plugin = launcher.Launcher(settings)
     monkeypatch.setattr(plugin.cycler, "show", opened.append)
     plugin.actions["open"]("Notion")
+    plugin.actions["open"]("Figma")  # on the second screen
     with pytest.raises(ValueError):
         plugin.actions["open"]("Terminal")
-    assert opened == ["Notion"]
+    assert opened == ["Notion", "Figma"]
     assert plugin.icon("../../secret") is None
 
 
