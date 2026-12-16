@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2, X } from 'lucide-react'
 import './settings.css'
 
-const PANELS = { whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats' }
+const PANELS = { spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats' }
+const MAX_SCREENS = 10 // must match config.py
 const ACCENTS = { 'Electric blue': '#2bb3ff', Ice: '#a8e4ff', Mint: '#4df0c0', Amber: '#ffb347', White: '#ffffff' }
 
 async function request(options) {
@@ -22,9 +23,9 @@ const PERMISSIONS = {
 }
 
 /** A small live copy of the phone's screen, drawn at real size and scaled down. */
-function LivePreview({ settings }) {
+function LivePreview({ settings, screen }) {
   const frame = useRef(null)
-  const show = () => frame.current?.contentWindow.postMessage(settings, location.origin)
+  const show = () => frame.current?.contentWindow.postMessage({ settings, screen }, location.origin)
   useEffect(() => {
     show()
     window.addEventListener('message', show) // the frame says when it's ready
@@ -55,10 +56,55 @@ function Permissions() {
       {status[key] ? <em>On</em> : <button className="text" onClick={() => fetch(`/api/permissions/${key}`, { method: 'PUT' })}>Turn on</button>}</li>))}</ul>
 }
 
+/** Tabs to pick the screen you're changing, plus its name, place and removal. */
+function Screens({ screens, screen, select, change }) {
+  const [confirming, setConfirming] = useState(false)
+  const index = screens.indexOf(screen)
+  const pick = (id) => { setConfirming(false); select(id) }
+  const move = (by) => {
+    const next = screens.filter((s) => s !== screen)
+    next.splice(index + by, 0, screen)
+    change(next)
+  }
+  const add = () => {
+    const fresh = {
+      id: Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => n.toString(16).padStart(2, '0')).join(''),
+      name: `Screen ${screens.length + 1}`, apps: [],
+      panels: { ...Object.fromEntries(Object.keys(PANELS).map((key) => [key, false])), spotify: true, system: true },
+    }
+    change([...screens, fresh])
+    pick(fresh.id)
+  }
+  const remove = () => {
+    change(screens.filter((s) => s !== screen))
+    pick(screens[index ? index - 1 : 1].id)
+  }
+  return (
+    <section className="screens">
+      <h2>Screens</h2>
+      <p className="quiet">Swipe between these on your phone. Each has its own quick apps and panels.</p>
+      <div className="tabs">{screens.map((s) => (
+        <button key={s.id} aria-pressed={s === screen} onClick={() => pick(s.id)}>{s.name || 'Screen'}</button>))}
+        {screens.length < MAX_SCREENS && <button onClick={add}><Plus size={16} />Add screen</button>}</div>
+      <div className="line">
+        <input type="text" aria-label="Screen name" maxLength={30} value={screen.name}
+          onChange={(e) => change(screens.map((s) => (s === screen ? { ...s, name: e.target.value } : s)))} />
+        <button className="tool" aria-label="Move screen left" disabled={index === 0} onClick={() => move(-1)}><ArrowLeft size={18} /></button>
+        <button className="tool" aria-label="Move screen right" disabled={index === screens.length - 1} onClick={() => move(1)}><ArrowRight size={18} /></button>
+        {confirming ? <>
+          <button className="text" onClick={remove}>Delete {screen.name || 'screen'}</button>
+          <button className="text" onClick={() => setConfirming(false)}>Keep</button>
+        </> : <button className="tool" aria-label="Delete screen" disabled={screens.length === 1} onClick={() => setConfirming(true)}><Trash2 size={18} /></button>}
+      </div>
+    </section>
+  )
+}
+
 /** Opened on the Mac at /settings. Every change saves itself and shows on the phone. */
 export default function Settings() {
   const [settings, setSettings] = useState(null)
   const [installed, setInstalled] = useState([])
+  const [selected, setSelected] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const timer = useRef(0)
@@ -81,35 +127,43 @@ export default function Settings() {
 
   if (!settings) return <main className="settings"><p role="status">{status || 'Loading…'}</p></main>
 
-  const { apps, panels } = settings
+  const { screens } = settings
+  const screen = screens.find((s) => s.id === selected) ?? screens[0]
+  const { apps, panels } = screen
+  const changeScreen = (part) => change({ screens: screens.map((s) => (s === screen ? { ...s, ...part } : s)) })
   const move = (index, by) => {
     const next = [...apps]
     const [app] = next.splice(index, 1)
     next.splice(index + by, 0, app)
-    change({ apps: next })
+    changeScreen({ apps: next })
   }
   const found = installed.filter((a) => !apps.includes(a) && a.toLowerCase().includes(search.trim().toLowerCase()))
 
   return (
     <main className="settings" style={{ '--accent': settings.accent }}>
       <header><h1>Sidedeck settings</h1><p role="status">{status}</p></header>
-      <LivePreview settings={settings} />
+      <LivePreview settings={settings} screen={screen.id} />
+      <Screens screens={screens} screen={screen} select={setSelected} change={(next) => change({ screens: next })} />
       <section>
-        <h2>Quick apps</h2>
+        <h2>Quick apps on {screen.name || 'this screen'}</h2>
         <ol>{apps.map((app, i) => (
           <li key={app}><AppIcon name={app} /><span>{app}</span>
             <button aria-label={`Move ${app} up`} disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={18} /></button>
             <button aria-label={`Move ${app} down`} disabled={i === apps.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></button>
-            <button aria-label={`Remove ${app}`} onClick={() => change({ apps: apps.filter((a) => a !== app) })}><X size={18} /></button>
+            <button aria-label={`Remove ${app}`} onClick={() => changeScreen({ apps: apps.filter((a) => a !== app) })}><X size={18} /></button>
           </li>))}</ol>
         <input type="search" placeholder="Find an app to add" aria-label="Find an app to add" value={search} onChange={(e) => setSearch(e.target.value)} />
         <ul className="found">{found.map((app) => (
           <li key={app}><AppIcon name={app} /><span>{app}</span>
-            <button aria-label={`Add ${app}`} onClick={() => change({ apps: [...apps, app] })}><Plus size={18} /></button></li>))}
+            <button aria-label={`Add ${app}`} onClick={() => changeScreen({ apps: [...apps, app] })}><Plus size={18} /></button></li>))}
           {!found.length && <li>No apps match</li>}</ul>
+        <h2>Panels on {screen.name || 'this screen'}</h2>
+        {Object.entries(PANELS).map(([key, label]) => (
+          <label key={key} className="line"><input type="checkbox" checked={panels[key]}
+            onChange={(e) => changeScreen({ panels: { ...panels, [key]: e.target.checked } })} />{label}</label>))}
       </section>
       <section>
-        <h2>Glass</h2>
+        <h2>Glass on every screen</h2>
         {[['glass', 'Strength'], ['glow', 'Glow']].map(([key, label]) => (
           <label key={key} className="line">{label}<input type="range" min={0} max={100} value={settings[key]}
             onChange={(e) => change({ [key]: Number(e.target.value) })} /><output>{settings[key]}</output></label>))}
@@ -132,10 +186,6 @@ export default function Settings() {
           <select value={settings.cursorEdge} onChange={(e) => change({ cursorEdge: e.target.value })}>
             <option value="right">Right</option><option value="left">Left</option><option value="off">Off</option>
           </select></label>
-        <h2>Panels</h2>
-        {Object.entries(PANELS).map(([key, label]) => (
-          <label key={key} className="line"><input type="checkbox" checked={panels[key]}
-            onChange={(e) => change({ panels: { ...panels, [key]: e.target.checked } })} />{label}</label>))}
       </section>
       <section><h2>Pair a phone</h2><Pairing /></section>
       <section><h2>Permissions</h2><Permissions /></section>

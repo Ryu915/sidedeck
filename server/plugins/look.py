@@ -1,4 +1,4 @@
-"""Tells the phone how it should look, based on your settings."""
+"""Tells the phone which screens to show and how they look, based on your settings."""
 
 from config import Settings
 from plugins.base import Plugin
@@ -13,4 +13,4 @@ class Look(Plugin):
         self.settings = settings
 
     def state(self) -> dict:
-        return {k: v for k, v in self.settings.values.items() if k != "apps"}
+        return self.settings.values

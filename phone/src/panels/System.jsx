@@ -1,10 +1,12 @@
 import { Camera, CircleDot, Lock, MonitorOff, Play, SkipBack, SkipForward, Square } from 'lucide-react'
+import Volume from '../Volume'
 
 const Button = ({ label, icon: Icon, ...props }) => (
   <button className="icon-button" aria-label={label} title={label} {...props}><Icon size={19} /></button>
 )
 
-export default function System({ recording, showSystem, showMedia, send }) {
+export default function System({ state, showSystem, showMedia, showVolume, send }) {
+  const { recording } = state
   const system = (action) => send('system', action)
   const media = (action) => send('media', action)
   return (
@@ -22,6 +24,7 @@ export default function System({ recording, showSystem, showMedia, send }) {
           <Button label="Screenshot" icon={Camera} onClick={() => system('screenshot')} />
         </div>}
       </div>
+      {showVolume && <Volume state={state} send={send} />}
     </section>
   )
 }

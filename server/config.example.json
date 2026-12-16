@@ -1,5 +1,12 @@
 {
-  "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome", "Visual Studio Code"],
+  "screens": [
+    {
+      "id": "main",
+      "name": "Main",
+      "apps": ["Spotify", "WhatsApp", "Notion", "Google Chrome", "Visual Studio Code"],
+      "panels": { "spotify": true, "whatsapp": true, "system": true, "media": true, "stats": true }
+    }
+  ],
   "iconSize": 40,
   "showNames": false,
   "accent": "#2bb3ff",
@@ -7,6 +14,5 @@
   "glow": 50,
   "playerSide": "right",
   "keepAwake": true,
-  "cursorEdge": "right",
-  "panels": { "whatsapp": true, "system": true, "media": true, "stats": true }
+  "cursorEdge": "right"
 }

@@ -11,6 +11,7 @@ The messages and song shown are made up.
 
 ## Features
 
+- Several screens you swipe between, each with its own quick apps and panels
 - Play, pause, skip, seek, shuffle and repeat for the Spotify desktop app
 - Restart Spotify and carry on from the same place
 - Live song title, artist and cover
@@ -21,7 +22,7 @@ The messages and song shown are made up.
 - Live CPU, chip temperature, memory, storage, battery and network figures
 - Read whole WhatsApp notifications, clear them one by one, and see the unread count
 - Keeps the phone's screen on
-- Choose apps, icon size, colours and panels from a settings page on the Mac
+- Set up screens, apps, panels, icon size and colours from a settings page on the Mac
 - Open chosen Mac apps with one tap
 - Pair by QR code, and reconnect automatically
 

@@ -131,7 +131,8 @@ class Cursor(Plugin):
             self.push({"type": "cursor", "pressed": kind == Q.kCGEventLeftMouseDown})
         elif kind == Q.kCGEventScrollWheel:
             amount = Q.CGEventGetIntegerValueField(event, Q.kCGScrollWheelEventPointDeltaAxis1)
-            self.push({"type": "cursor", "scroll": -amount})
+            sideways = Q.CGEventGetIntegerValueField(event, Q.kCGScrollWheelEventPointDeltaAxis2)
+            self.push({"type": "cursor", "scroll": -amount, "scrollX": -sideways})
 
     def release(self) -> None:
         """Give the cursor back to the Mac."""

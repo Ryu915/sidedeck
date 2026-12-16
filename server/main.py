@@ -184,9 +184,8 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
                 settings.save(new)
             except ValueError as error:
                 raise HTTPException(422, str(error))
-            for name in ("look", "launcher"):
-                if name in by_name:
-                    await broadcast(by_name[name])  # phones update straight away
+            if "look" in by_name:
+                await broadcast(by_name["look"])  # phones update straight away
             return settings.values
 
         @app.get("/api/pairing.svg", dependencies=[Depends(mac_only)])

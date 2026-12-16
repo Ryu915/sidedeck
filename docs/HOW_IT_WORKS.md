@@ -76,6 +76,11 @@ The limits: Apple doesn't document this database, so an update could change it, 
 **How do settings reach the phone without a restart?**
 The plug-ins share one `Settings` object. Saving replaces its values, then the server broadcasts the new state to every phone.
 
+**How do the screens work?**
+Settings hold a list of screens, each with a name, apps and panels. The phone draws them side by side and lets the browser do the
+swiping, with CSS scroll snapping, so it feels like any other phone app. Sliders opt out, so dragging one never changes screen.
+Settings from before screens existed become the first screen. See `upgrade` in `config.py`.
+
 **How does the cursor get onto the phone?**
 Pushing 100 points past the screen edge starts it. `cursor.py` then blocks mouse events from reaching the Mac and sends
 positions to the phone, which draws a dot and turns clicks into taps. `crossing.py` holds the arithmetic, kept separate

@@ -31,12 +31,27 @@ export default function RemoteCursor({ connected, send }) {
     let drawnX = 0 // where the dot is drawn, which glides towards x and y
     let drawnY = 0
     let frame = 0
+    let swiped = 0 // how far the current sideways scroll has gone
+    let lastSwipe = 0
+    let moved = false
 
     const under = (selector) => document.elementFromPoint(x, y)?.closest(selector) ?? null
     const hover = (element) => {
       hovered?.classList.remove('hovered')
       element?.classList.add('hovered')
       hovered = element
+    }
+    // One sideways scroll moves one screen. A trackpad keeps sending movement after
+    // your fingers lift, so after moving, wait for that to fade out.
+    const swipe = (amount) => {
+      const now = performance.now()
+      if (now - lastSwipe > 150) { swiped = 0; moved = false }
+      if (!amount) return
+      lastSwipe = now
+      swiped += amount
+      if (moved || Math.abs(swiped) < 60 || document.querySelector('.dialog')) return
+      moved = true
+      window.dispatchEvent(new CustomEvent('step-screen', { detail: Math.sign(swiped) }))
     }
     const letGo = () => {
       if (pressed?.type === 'range') {
@@ -78,6 +93,7 @@ export default function RemoteCursor({ connected, send }) {
         frame ||= requestAnimationFrame(draw)
       } else if ('scroll' in detail) {
         under('.messages ul, .apps, .dialog-body')?.scrollBy(0, detail.scroll)
+        swipe(detail.scrollX)
       } else if (detail.pressed) {
         pressed = under('button, input[type=range], .backdrop')
         dot.current.classList.add('pressed')
