@@ -1,9 +1,9 @@
 # Sidedeck
 
-Turns a spare phone into a control panel for a Mac: Spotify controls, WhatsApp notifications and app launchers, over home Wi-Fi.
+Turns a spare phone into a control panel for a Mac: Spotify controls, WhatsApp notifications, Notion notes and app launchers, over home Wi-Fi.
 
-It controls the apps already open on the Mac, so it needs no Spotify Premium, API keys or cloud service.
-Not affiliated with Spotify or WhatsApp.
+It controls the apps already open on the Mac, so it needs no Spotify Premium, API keys or cloud service. Only notes are different: they use your own Notion connection.
+Not affiliated with Spotify, WhatsApp or Notion.
 
 ![Sidedeck on a phone held sideways, showing app icons, messages, Mac controls and the Spotify player](docs/screenshot.png)
 
@@ -12,6 +12,7 @@ The messages and song shown are made up.
 ## Features
 
 - Several screens you swipe between, each with its own quick apps and panels
+- Notes kept in Notion, typed on the phone with the Mac's keyboard
 - Play, pause, skip, seek, shuffle and repeat for the Spotify desktop app
 - Restart Spotify and carry on from the same place
 - Live song title, artist and cover
@@ -58,7 +59,7 @@ If it isn't in the list macOS shows, click **+** and choose it from Applications
 
 | Permission | Used for |
 |---|---|
-| Accessibility | Unread count, lock, media keys, window switching and the cursor |
+| Accessibility | Unread count, lock, media keys, window switching, the cursor and typing notes |
 | Screen Recording | Screenshots and recordings |
 | Full Disk Access | WhatsApp notifications |
 
@@ -68,6 +69,14 @@ don't need messages. macOS also asks before Sidedeck first controls Spotify or u
 ### 3. Pair the phone
 
 Scan the code under **Pair a phone** with the phone's camera. Tap the page once, so the screen can stay on.
+
+### 4. Connect Notion, if you want notes
+
+Follow the steps under **Notion** in Sidedeck's window, then switch on **Notion notes** for a screen. Notion's free plan is enough.
+
+Tap **+** for a new note, or open one and tap its text. Your Mac's keyboard then types on the phone, until you press Esc,
+switch app or click something on the Mac. The first line is the title. Notes with tables, images or other special content are
+read-only, so that Sidedeck can't damage them.
 
 ### Updating
 
@@ -104,6 +113,7 @@ Permissions then belong to your terminal app, and Full Disk Access would apply t
 | The phone can't connect | Check both are on the same Wi-Fi, not a guest network, and that the Mac's firewall allows Sidedeck |
 | It stopped connecting after a while | The Mac's address may have changed. Scan the code again, or pair using the Mac's name |
 | Permissions are on but features fail | Remove Sidedeck from the list, add it again, then reopen it |
+| A note can't be edited | It has something a text box can't show. Tap the arrow to open it in Notion |
 | "Sidedeck is already running" | Quit the other copy, in the menu bar or Terminal |
 | The phone's screen turns off | Tap the page once, and turn off battery saver |
 
@@ -117,7 +127,8 @@ They're saved in `~/Library/Application Support/Sidedeck`, outside the project.
 - Phones must know a secret token, shared by QR code. Run `uv run main.py --reset` to unpair them all.
 - Phones can only run actions on a fixed list. They can't send commands or scripts.
 - Settings can only be changed from the Mac itself.
-- Traffic, including message text, isn't encrypted, so use it on a home network, not public Wi-Fi.
+- Your Notion key stays on the Mac, in a file only your user can read, and is sent only to Notion.
+- Traffic, including messages, notes and what you type in them, isn't encrypted, so use it on a home network, not public Wi-Fi.
 
 ## Develop
 

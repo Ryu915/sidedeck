@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2, X } from 'lucide-react'
 import './settings.css'
 
-const PANELS = { spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats' }
+const PANELS = { spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion notes' }
 const MAX_SCREENS = 10 // must match config.py
 const ACCENTS = { 'Electric blue': '#2bb3ff', Ice: '#a8e4ff', Mint: '#4df0c0', Amber: '#ffb347', White: '#ffffff' }
 
@@ -17,7 +17,7 @@ const AppIcon = ({ name }) => (
 )
 
 const PERMISSIONS = {
-  accessibility: ['Accessibility', 'Lock, media keys, window switching, cursor and unread count'],
+  accessibility: ['Accessibility', 'Lock, media keys, window switching, cursor, typing notes and unread count'],
   screen: ['Screen Recording', 'Screenshots and recordings'],
   files: ['Full Disk Access', 'WhatsApp messages'],
 }
@@ -54,6 +54,47 @@ function Permissions() {
   return <ul>{Object.entries(PERMISSIONS).map(([key, [name, use]]) => (
     <li key={key}><span>{name}<small>{use}</small></span>
       {status[key] ? <em>On</em> : <button className="text" onClick={() => fetch(`/api/permissions/${key}`, { method: 'PUT' })}>Turn on</button>}</li>))}</ul>
+}
+
+/** Connects the notes panel. The key is sent once, and never shown again. */
+function Notion() {
+  const [status, setStatus] = useState(null)
+  const [key, setKey] = useState('')
+  const [page, setPage] = useState('')
+  const [message, setMessage] = useState('')
+  useEffect(() => { fetch('/api/notion').then((r) => r.json()).then(setStatus, () => setMessage('Couldn’t check Notion.')) }, [])
+
+  async function call(options) {
+    setMessage('One moment…')
+    try {
+      const response = await fetch('/api/notion', { headers: { 'Content-Type': 'application/json' }, ...options })
+      const body = await response.json()
+      if (!response.ok) throw new Error(body.detail)
+      setStatus(body)
+      setKey('')
+      setMessage('')
+    } catch (error) { setMessage(error.message) }
+  }
+  const connect = (event) => { event.preventDefault(); call({ method: 'PUT', body: JSON.stringify({ key, page }) }) }
+
+  if (status?.connected) return <>
+    <p>Connected. Notes are kept in “{status.page}”.</p>
+    <p className="quiet">Switch on “Notion notes” for a screen to see them on your phone.</p>
+    <div className="line"><button className="text" onClick={() => call({ method: 'DELETE' })}>Disconnect</button><span role="status">{message}</span></div>
+  </>
+  return (
+    <form onSubmit={connect}>
+      <ol className="steps">
+        <li>In Notion, make a page to hold your notes, such as “Sidedeck”.</li>
+        <li>At app.notion.com/developers/connections, choose New connection, with API token as the authentication method. The free plan is fine.</li>
+        <li>In its Content access tab, give it that page.</li>
+        <li>Copy its API token from the Configuration tab, and the page’s link from Share. Paste both here.</li>
+      </ol>
+      <input type="password" autoComplete="off" aria-label="API token" placeholder="API token" value={key} onChange={(e) => setKey(e.target.value)} />
+      <input type="text" aria-label="Link to the page" placeholder="Link to the page" value={page} onChange={(e) => setPage(e.target.value)} />
+      <div className="line"><button className="text" disabled={!key.trim() || !page.trim()}>Connect</button><span role="status">{message}</span></div>
+    </form>
+  )
 }
 
 /** Tabs to pick the screen you're changing, plus its name, place and removal. */
@@ -187,6 +228,7 @@ export default function Settings() {
             <option value="right">Right</option><option value="left">Left</option><option value="off">Off</option>
           </select></label>
       </section>
+      <section><h2>Notion</h2><Notion /></section>
       <section><h2>Pair a phone</h2><Pairing /></section>
       <section><h2>Permissions</h2><Permissions /></section>
     </main>

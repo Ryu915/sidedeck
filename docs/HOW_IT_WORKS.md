@@ -26,6 +26,7 @@ phone (React)  <-- WebSocket over Wi-Fi -->  main.py  -->  plug-in  -->  mac.py 
 | Phone to Mac | `{"token": "..."}` | Always first: proves the phone is paired |
 | Phone to Mac | `{"app": "spotify", "action": "volume", "value": 40}` | Do this |
 | Mac to phone | `{"type": "state", "app": "spotify", "state": {...}}` | Show this |
+| Mac to phone | `{"type": "key", "key": "text", "text": "a"}` | Type this in the open note |
 | Mac to phone | `{"type": "error", "message": "..."}` | That didn't work |
 | Mac to phone | `{"type": "notice", "message": "..."}` | Confirmation, such as "screenshot saved" |
 
@@ -86,6 +87,21 @@ Pushing 100 points past the screen edge starts it. `cursor.py` then blocks mouse
 positions to the phone, which draws a dot and turns clicks into taps. `crossing.py` holds the arithmetic, kept separate
 from the macOS code so it can be tested anywhere. If the last phone disconnects, the cursor goes straight back to the Mac.
 
+**How do notes reach Notion?**
+The phone sends the text to the Mac as you type. `notes.py` saves a draft on disk straight away, then sends it to Notion after a
+1.5 second pause, or every 10 seconds if you don't pause. If Notion can't be reached, the draft waits and is sent later.
+Before each save it reads the page again. If the page also changed in Notion, yours is saved as a separate copy.
+
+**Why are some notes read-only?**
+Saving replaces the whole page, so anything the text box can't show would be lost. `is_plain` in `notion.py` looks for tags, tables,
+images and sums, and refuses to edit if it finds any.
+
+**How does the Mac's keyboard type on the phone?**
+`keyboard.py` takes key presses before the Mac sees them, like the cursor does with the mouse, and `macKeys.js` acts them out in the
+note. The phone must ask again every 2 seconds. If it goes quiet for 5, the Mac takes its keyboard back, so a lost connection can't
+leave you unable to type. `typing_keys.py` decides what each key means, and is separate so it can be tested anywhere.
+Accents typed with two key presses, and keyboards that compose characters, such as Hindi or Japanese, aren't supported.
+
 **How can another thread send messages safely?**
 Mouse events arrive on their own thread, but asyncio objects aren't thread-safe. `call_soon_threadsafe` hands each message
 to the main loop, which puts it in a queue. If several positions are waiting, only the newest is sent, so it never lags behind.
@@ -123,7 +139,9 @@ Only with CSS. Nothing sits behind the panels to blur, so gradients imitate ligh
 - **No injection:** numbers are checked and limited. Commands run as lists of arguments, without a shell.
 - **Settings:** `mac_only` in `main.py` accepts requests only from this Mac, and checks the Host header to stop DNS rebinding.
 - **Messages:** the query asks for WhatsApp's entries only, opens the database read-only, and stores nothing.
-- **Known weakness:** traffic uses plain HTTP, so someone on the same Wi-Fi could read the token and messages. HTTPS would fix that.
+- **Notion key:** it can be set from the Mac's settings page but never read back, and is sent only to Notion.
+- **Keyboard:** keys go to the phone only while a note has focus there, and Esc always ends it. The phone can set the Mac's clipboard only just after you press Command-C.
+- **Known weakness:** traffic uses plain HTTP, so someone on the same Wi-Fi could read the token, messages and notes. HTTPS would fix that.
 
 ## When things go wrong
 
