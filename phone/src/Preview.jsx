@@ -10,6 +10,10 @@ const SAMPLE = {
     { id: 1, sender: 'Sam', text: 'Are we still on for tonight?', time: Date.now() },
     { id: 2, sender: 'Alex', group: 'Weekend', text: 'Found a place with parking', time: Date.now() - 600000 },
   ] },
+  notes: { connected: true, open: null, notes: [
+    { id: 'a', title: 'Shopping', edited: Date.now() },
+    { id: 'b', title: 'Ideas for the weekend', edited: Date.now() - 900000 },
+  ] },
 }
 
 /** Shown in a frame on the settings page, which sends it each change. */

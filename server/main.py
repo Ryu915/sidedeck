@@ -19,9 +19,11 @@ from mac import MacError
 from pairing import get_token, is_valid, print_qr, qr_svg, reset_token
 from plugins.base import Plugin
 from plugins.cursor import Cursor
+from plugins.keyboard import Keyboard
 from plugins.launcher import Launcher
 from plugins.look import Look
 from plugins.media import Media
+from plugins.notes import Notes
 from plugins.spotify import Spotify
 from plugins.stats import Stats
 from plugins.system import System
@@ -193,6 +195,27 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
             return Response(qr_svg(PORT, by_name), media_type="image/svg+xml",
                             headers={"Cache-Control": "no-store"})
 
+        if notes := by_name.get("notes"):
+            # The key goes in but never comes back out, not even to this page.
+            @app.get("/api/notion", dependencies=[Depends(mac_only)])
+            def notion_status() -> dict:
+                return notes.status()
+
+            @app.put("/api/notion", dependencies=[Depends(mac_only)])
+            async def connect_notion(new: dict = Body()) -> dict:
+                try:
+                    await asyncio.to_thread(notes.connect, new.get("key"), new.get("page"))
+                except (MacError, ValueError) as error:
+                    raise HTTPException(422, str(error))
+                await broadcast(notes)
+                return notes.status()
+
+            @app.delete("/api/notion", dependencies=[Depends(mac_only)])
+            async def disconnect_notion() -> dict:
+                notes.disconnect()
+                await broadcast(notes)
+                return notes.status()
+
         @app.get("/api/permissions", dependencies=[Depends(mac_only)])
         def read_permissions() -> dict:
             return permissions.status()
@@ -226,6 +249,8 @@ def make_plugins(settings: Settings) -> list[Plugin]:
         WhatsApp(),
         Launcher(settings),
         Cursor(settings),
+        Notes(),
+        Keyboard(),
     ]
 
 

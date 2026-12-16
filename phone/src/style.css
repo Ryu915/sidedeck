@@ -107,6 +107,21 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .dialog-body time { color: var(--quiet); font-size: .85rem; }
 .text-button { min-height: 44px; padding: 0 10px; color: var(--accent); }
 
+.notes { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 4px 8px 0 16px; }
+.columns > .notes { flex: 1.08 1 0; }
+.notes header { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.notes > .quiet { padding: 4px 8px 12px 0; }
+.notes ul { overflow-y: auto; scrollbar-width: none; padding: 0 8px 12px 0; overscroll-behavior-y: contain; }
+.notes li + li { border-top: 1px solid var(--line); }
+.note-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; text-align: left; }
+.note-row strong { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-row time { flex: none; color: var(--quiet); font-size: .8rem; }
+.notes.editing { padding-left: 8px; }
+.editing header p { flex: 1; min-width: 0; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notes textarea { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: 0; padding: 2px 8px 14px 10px; background: none; color: inherit; font: inherit; font-size: 1.1rem; line-height: 1.5; caret-color: var(--accent); scrollbar-width: none; tab-size: 4; overscroll-behavior-y: contain; }
+.notes textarea::placeholder { color: var(--quiet); }
+.notes:has(.borrowing) { box-shadow: 0 0 calc(12px + 22px * var(--glow)) color-mix(in srgb, var(--accent) 50%, transparent); }
+
 .mac { padding: 6px 12px; }
 .mac .quiet { padding: 8px 4px; }
 .volume { display: flex; align-items: center; gap: 10px; }
@@ -152,6 +167,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 16px; border: 0; bord
   .cover { width: 42%; height: auto; }
   .middle { flex: 1 0 auto; }
   .messages { min-height: 170px; max-height: 45dvh; }
+  .notes, .columns > .notes { flex: 1 0 260px; }
   .dock { flex: none; order: 2; flex-direction: row; margin-top: auto; }
   .apps { flex-direction: row; overflow-x: auto; }
 }

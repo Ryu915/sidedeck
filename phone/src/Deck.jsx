@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Maximize, Minimize } from 'lucide-react'
 import Launcher from './panels/Launcher'
+import Notes from './panels/Notes'
 import Spotify from './panels/Spotify'
 import Stats from './panels/Stats'
 import System from './panels/System'
@@ -24,11 +25,15 @@ function FullScreenButton() {
 }
 
 /** One screen: its apps, then its panels. Panels that are switched off leave their space to the rest. */
-function Screen({ screen, apps, current, send }) {
+function Screen({ screen, apps, active, current, send }) {
   const { look, spotify, whatsapp, system, stats } = apps
   const { panels } = screen
   const controls = (panels.system || panels.media) && system
-  const middle = panels.whatsapp || controls || panels.stats
+  const notes = panels.notes && apps.notes &&
+    <Notes state={apps.notes} keyboard={apps.keyboard} active={active} send={send} />
+  // Notes get a side of their own when there's room, or share with the messages.
+  const ownSide = panels.whatsapp && !panels.spotify
+  const middle = panels.whatsapp || controls || panels.stats || panels.notes
   return (
     // "inert" keeps the screens you can't see out of reach of keyboards and screen readers.
     <section className="columns" aria-label={screen.name} inert={!current}>
@@ -38,10 +43,12 @@ function Screen({ screen, apps, current, send }) {
       </div>
       {middle && <div className="middle">
         {panels.whatsapp && whatsapp && <WhatsApp state={whatsapp} send={send} />}
+        {!ownSide && notes}
         {controls && <System state={system} showSystem={panels.system} showMedia={panels.media}
           showVolume={panels.system && !panels.spotify} send={send} />}
         {panels.stats && stats && <Stats state={stats} />}
       </div>}
+      {ownSide && notes}
       {panels.spotify && spotify && <Spotify state={spotify} system={system} send={send} />}
       {!middle && !panels.spotify && <p className="quiet empty">Choose panels for {screen.name} in Sidedeck on your Mac.</p>}
     </section>
@@ -103,7 +110,7 @@ export default function Deck({ apps, connected, notice, send, shown, children })
     <main className={`deck ${look.playerSide === 'left' ? 'mirrored' : ''} ${many ? 'many' : ''}`} style={style}>
       {/* "inert" blocks taps while there's nothing to send them to. */}
       <div className="pages" ref={pages} onScroll={onScroll} inert={!connected}>
-        {screens.map((screen, i) => <Screen key={screen.id} screen={screen} apps={apps} current={i === index} send={send} />)}
+        {screens.map((screen, i) => <Screen key={screen.id} screen={screen} apps={apps} current={i === index} active={connected && i === index} send={send} />)}
       </div>
       {many && <nav className="dots" aria-label="Screens">{screens.map((screen, i) => (
         <button key={screen.id} aria-label={screen.name} aria-current={i === index} onClick={() => go(i)} />))}</nav>}
