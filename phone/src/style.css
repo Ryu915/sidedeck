@@ -70,12 +70,13 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .pages { height: 100%; display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; transition: opacity .2s; }
 .pages[inert] { opacity: .4; }
 .columns {
-  flex: 0 0 100%; min-width: 0; height: 100%; display: flex; gap: 12px; scroll-snap-align: start; scroll-snap-stop: always;
+  flex: 0 0 100%; min-width: 0; height: 100%; display: grid; gap: 12px;
+  grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); scroll-snap-align: start; scroll-snap-stop: always;
   padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
 }
 .many .columns { padding-bottom: 22px; }
-.middle { flex: 1 1 0; }
-.player { flex: 1.08 1 0; }
+/* A grid, because flexbox would give a panel extra width for its padding and squeeze its neighbour. */
+.columns:has(> .middle + .glass) { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.08fr); }
 .empty { margin: auto; padding: 24px; }
 .dots { position: fixed; z-index: 1; left: 50%; bottom: 0; translate: -50%; display: flex; }
 .dots button { display: grid; place-items: center; width: 30px; height: 22px; }
@@ -89,7 +90,10 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .apps button > span:last-child:not(.letter) { font-size: .68rem; color: var(--quiet); max-width: 64px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .letter { display: grid; place-items: center; border-radius: 26%; background: var(--track); font-weight: 600; }
 
-.mirrored .columns { flex-direction: row-reverse; }
+.mirrored .columns { grid-template-columns: minmax(0, 1fr) auto; }
+.mirrored .columns:has(> .middle + .glass) { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr) auto; }
+.mirrored .middle + .glass { order: -1; }
+.mirrored .dock { order: 1; }
 .middle { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 0; min-width: 0; }
 .messages { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px 0; }
 .messages ul { overflow-y: auto; scrollbar-width: none; padding-bottom: 12px; overscroll-behavior-y: contain; }
@@ -108,7 +112,6 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .text-button { min-height: 44px; padding: 0 10px; color: var(--accent); }
 
 .notes { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 4px 8px 0 16px; }
-.columns > .notes { flex: 1.08 1 0; }
 .notes header { display: flex; align-items: center; justify-content: space-between; flex: none; }
 .notes > .quiet { padding: 4px 8px 12px 0; }
 .notes ul { overflow-y: auto; scrollbar-width: none; padding: 0 8px 12px 0; overscroll-behavior-y: contain; }
@@ -126,7 +129,8 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .mac .quiet { padding: 8px 4px; }
 .volume { display: flex; align-items: center; gap: 10px; }
 .buttons { display: flex; justify-content: space-between; }
-.group { display: flex; }
+.group { display: flex; min-width: 0; }
+.mac .group .icon-button { flex: 0 1 44px; min-width: 0; } /* closer together on a narrow phone */
 .stats { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px 12px; font-variant-numeric: tabular-nums; }
 .stat { flex: 1; min-width: 0; }
 .stat span { display: block; color: var(--quiet); font-size: .7rem; white-space: nowrap; }
@@ -162,13 +166,13 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 16px; border: 0; bord
 
 /* Upright: the same panels, stacked. */
 @media (orientation: portrait) {
-  .columns, .mirrored .columns { flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+  .columns { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
   .player { flex: none; order: -1; min-height: 370px; }
   .cover { width: 42%; height: auto; }
   .middle { flex: 1 0 auto; }
   .messages { min-height: 170px; max-height: 45dvh; }
   .notes, .columns > .notes { flex: 1 0 260px; }
-  .dock { flex: none; order: 2; flex-direction: row; margin-top: auto; }
+  .dock, .mirrored .dock { flex: none; order: 2; flex-direction: row; margin-top: auto; }
   .apps { flex-direction: row; overflow-x: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
