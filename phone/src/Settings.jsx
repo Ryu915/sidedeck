@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2, X } from 'lucide-react'
 import './settings.css'
 
-const PANELS = { spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion notes' }
+const PANELS = { spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion' }
 const MAX_SCREENS = 10 // must match config.py
 const ACCENTS = { 'Electric blue': '#2bb3ff', Ice: '#a8e4ff', Mint: '#4df0c0', Amber: '#ffb347', White: '#ffffff' }
 
@@ -79,7 +79,7 @@ function Notion() {
 
   if (status?.connected) return <>
     <p>Connected. Notes are kept in “{status.page}”.</p>
-    <p className="quiet">Switch on “Notion notes” for a screen to see them on your phone.</p>
+    <p className="quiet">Switch on the “Notion” panel for a screen to see them on your phone.</p>
     <div className="line"><button className="text" onClick={() => call({ method: 'DELETE' })}>Disconnect</button><span role="status">{message}</span></div>
   </>
   return (
@@ -216,7 +216,7 @@ export default function Settings() {
         <label className="line">Size<input type="range" min={28} max={72} value={settings.iconSize}
           onChange={(e) => change({ iconSize: Number(e.target.value) })} /><output>{settings.iconSize}</output></label>
         <label className="line"><input type="checkbox" checked={settings.showNames} onChange={(e) => change({ showNames: e.target.checked })} />Show app names</label>
-        <h2>Notes</h2>
+        <h2>Notion panel</h2>
         <label className="line">Text size<input type="range" min={12} max={32} value={settings.noteSize}
           onChange={(e) => change({ noteSize: Number(e.target.value) })} /><output>{settings.noteSize}</output></label>
         <h2>Accent colour</h2>
