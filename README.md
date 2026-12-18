@@ -49,7 +49,7 @@ cd sidedeck
 ./mac/build.sh --install
 ```
 
-This puts Sidedeck in Applications and opens it. It lives in the menu bar, not the Dock.
+This puts Sidedeck in Applications and opens it. It shows in the Dock and the menu bar. Closing its window keeps it running; quit it from either.
 Its window has a live preview, the pairing code, permissions and every setting.
 
 ### 2. Allow permissions
