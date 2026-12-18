@@ -9,6 +9,7 @@
   ],
   "iconSize": 40,
   "showNames": false,
+  "noteSize": 18,
   "accent": "#2bb3ff",
   "glass": 70,
   "glow": 50,

@@ -13,6 +13,36 @@ const when = (time) => {
 }
 const STATUS = { saved: 'Saved in Notion', saving: 'Saving…', waiting: 'Saved on your Mac' }
 
+/** Scrolls the box so the caret is in sight. Typing from the Mac doesn't do it by itself.
+ *
+ * A hidden copy of the box, holding the text up to the caret, shows how far down the caret is. */
+const MIRRORED = ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth',
+  'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle',
+  'lineHeight', 'letterSpacing', 'wordSpacing', 'textIndent', 'tabSize']
+function showCaret(box) {
+  const style = getComputedStyle(box)
+  const mirror = document.createElement('div')
+  for (const name of MIRRORED) mirror.style[name] = style[name]
+  Object.assign(mirror.style, { position: 'absolute', top: '0', left: '-9999px', visibility: 'hidden',
+    height: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', borderStyle: 'solid' })
+  const at = box.selectionDirection === 'backward' ? box.selectionStart : box.selectionEnd
+  mirror.textContent = box.value.slice(0, at)
+  const mark = mirror.appendChild(document.createElement('span'))
+  mark.textContent = '\u200b'
+  document.body.append(mirror)
+  // The marker is only as tall as the letters, so widen it to the whole line.
+  const line = parseFloat(style.lineHeight) || mark.offsetHeight
+  const top = mark.offsetTop - (line - mark.offsetHeight) / 2
+  mirror.remove()
+  const above = parseFloat(style.paddingTop) || 0
+  const below = parseFloat(style.paddingBottom) || 0
+  if (top - above < box.scrollTop) box.scrollTop = top - above
+  else if (top + line + below > box.scrollTop + box.clientHeight) box.scrollTop = top + line + below - box.clientHeight
+}
+
+// The first line of a note is its title.
+const titleOf = (text) => text.split('\n', 1)[0].trim() || 'Untitled'
+
 let lastEdit = 0
 const editId = () => `${Date.now().toString(36)}-${++lastEdit}`
 
@@ -63,6 +93,7 @@ function Editor({ note, active, macReady, focusNow, send }) {
     if (!focusNow) return
     box.current.focus()
     box.current.setSelectionRange(live.text.length, live.text.length)
+    showCaret(box.current)
   }, [focusNow, live])
 
   // Leaving the screen, the page or the connection ends typing.
@@ -82,7 +113,10 @@ function Editor({ note, active, macReady, focusNow, send }) {
     }
     const onKey = ({ detail }) => {
       if (detail.key === 'stop') box.current.blur()
-      else pressKey(box.current, detail, (copied) => send('keyboard', 'copied', copied))
+      else {
+        pressKey(box.current, detail, (copied) => send('keyboard', 'copied', copied))
+        showCaret(box.current)
+      }
     }
     ask()
     const timer = setInterval(ask, RENEW)
@@ -102,7 +136,10 @@ function Editor({ note, active, macReady, focusNow, send }) {
   return <>
     <header>
       <button className="icon-button" aria-label="All notes" onClick={() => { if (live.unsent) flush(); send('notes', 'close') }}><ArrowLeft size={19} /></button>
-      <p className="quiet" role="status">{note.readOnly ? 'Edit this one in Notion' : borrowing ? 'Mac keyboard on. Esc to stop' : STATUS[note.status]}</p>
+      <div className="note-head">
+        <strong>{titleOf(text)}</strong>
+        <p className="quiet" role="status">{note.readOnly ? 'Read only. Edit it in Notion' : borrowing ? 'Mac keyboard on. Esc to stop' : STATUS[note.status]}</p>
+      </div>
       {!note.readOnly && macReady && <button className="icon-button" aria-pressed={useMac} aria-label="Use the Mac’s keyboard" onClick={switchKeyboard}>
         {useMac ? <Keyboard size={19} /> : <KeyboardOff size={19} />}</button>}
       {note.inNotion && <button className="icon-button" aria-label="Open in Notion on your Mac" onClick={() => send('notes', 'reveal')}><ExternalLink size={18} /></button>}
