@@ -10,6 +10,17 @@ function slideTo(input, x) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+/** Put the text cursor where you clicked, or leave the note if you clicked elsewhere. */
+function clickText(target, x, y) {
+  if (!target) return document.activeElement?.blur()
+  if (target.tagName !== 'TEXTAREA') return
+  target.focus()
+  const spot = document.caretPositionFromPoint?.(x, y)
+  if (spot?.offsetNode === target) target.setSelectionRange(spot.offset, spot.offset)
+}
+
+const CLICKABLE = 'button, textarea, input[type=range], .backdrop'
+
 /** Draws the Mac's cursor on the phone, and turns its clicks into taps. */
 export default function RemoteCursor({ connected, send }) {
   const dot = useRef(null)
@@ -31,12 +42,27 @@ export default function RemoteCursor({ connected, send }) {
     let drawnX = 0 // where the dot is drawn, which glides towards x and y
     let drawnY = 0
     let frame = 0
+    let swiped = 0 // how far the current sideways scroll has gone
+    let lastSwipe = 0
+    let moved = false
 
     const under = (selector) => document.elementFromPoint(x, y)?.closest(selector) ?? null
     const hover = (element) => {
       hovered?.classList.remove('hovered')
       element?.classList.add('hovered')
       hovered = element
+    }
+    // One sideways scroll moves one screen. A trackpad keeps sending movement after
+    // your fingers lift, so after moving, wait for that to fade out.
+    const swipe = (amount) => {
+      const now = performance.now()
+      if (now - lastSwipe > 150) { swiped = 0; moved = false }
+      if (!amount) return
+      lastSwipe = now
+      swiped += amount
+      if (moved || Math.abs(swiped) < 60 || document.querySelector('.dialog')) return
+      moved = true
+      window.dispatchEvent(new CustomEvent('step-screen', { detail: Math.sign(swiped) }))
     }
     const letGo = () => {
       if (pressed?.type === 'range') {
@@ -64,6 +90,7 @@ export default function RemoteCursor({ connected, send }) {
       if (detail.hidden) {
         letGo()
         hover(null)
+        document.activeElement?.blur() // the cursor went back to the Mac, so the keyboard does too
         dot.current.hidden = true
         cancelAnimationFrame(frame)
         frame = 0
@@ -77,16 +104,18 @@ export default function RemoteCursor({ connected, send }) {
         }
         frame ||= requestAnimationFrame(draw)
       } else if ('scroll' in detail) {
-        under('.messages ul, .apps, .dialog-body')?.scrollBy(0, detail.scroll)
+        under('.messages ul, .notes ul, textarea, .apps, .dialog-body')?.scrollBy(0, detail.scroll)
+        swipe(detail.scrollX)
       } else if (detail.pressed) {
-        pressed = under('button, input[type=range], .backdrop')
+        pressed = under(CLICKABLE)
         dot.current.classList.add('pressed')
         if (pressed?.type === 'range') slideTo(pressed, x)
       } else {
         // Like a real click, it counts only if you let go where you pressed.
         const target = pressed
-        const same = target && target === under('button, input[type=range], .backdrop')
+        const same = target && target === under(CLICKABLE)
         letGo()
+        if (same || !target) clickText(target, x, y)
         if (same && target.type !== 'range') target.click()
       }
     }

@@ -60,6 +60,8 @@ export function useRemote() {
         } else if (message.type === 'cursor') {
           // Moves arrive many times a second, so they skip React state and its re-rendering.
           window.dispatchEvent(new CustomEvent('mac-cursor', { detail: message }))
+        } else if (message.type === 'key') {
+          window.dispatchEvent(new CustomEvent('mac-key', { detail: message }))
         } else {
           setNotice(message.message)
         }

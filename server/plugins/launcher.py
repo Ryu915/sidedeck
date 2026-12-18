@@ -11,7 +11,7 @@ from windows import WindowCycler
 
 class Launcher(Plugin):
     name = "launcher"
-    interval = 5.0
+    interval = 10.0
 
     def __init__(self, settings: Settings) -> None:
         super().__init__()
@@ -21,16 +21,14 @@ class Launcher(Plugin):
 
     @property
     def apps(self) -> list[str]:
-        return self.settings.values["apps"]
+        """Every app that's on any screen."""
+        return [app for screen in self.settings.values["screens"] for app in screen["apps"]]
 
     def open(self, value) -> None:
         # Only apps from your settings can be opened, whatever the phone sends.
         if value not in self.apps:
             raise ValueError("That app isn't on your list")
         self.cycler.show(value)
-
-    def state(self) -> dict:
-        return {"apps": self.apps}
 
     def icon(self, app: str) -> Path | None:
         """Copy the app's own icon to a PNG once, then reuse it."""
