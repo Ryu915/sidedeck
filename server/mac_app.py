@@ -81,7 +81,8 @@ class AppDelegate(NSObject):
         """Command-C, Command-V and so on only work if a menu defines them."""
         main = AppKit.NSMenu.alloc().init()
         for title, items in {
-            "Sidedeck": [("Close Window", "performClose:", "w"), ("Quit Sidedeck", "terminate:", "q")],
+            "Sidedeck": [("Customise and Pair…", "showWindow:", ","), ("Close Window", "performClose:", "w"),
+                         ("Quit Sidedeck", "terminate:", "q")],
             "Edit": [("Cut", "cut:", "x"), ("Copy", "copy:", "c"), ("Paste", "paste:", "v"),
                      ("Select All", "selectAll:", "a")],
         }.items():
@@ -106,7 +107,8 @@ class AppDelegate(NSObject):
             self.web = WebKit.WKWebView.alloc().init()
             self.window.setContentView_(self.web)
             self.window.center()
-        self.web.loadRequest_(NSURLRequest.requestWithURL_(NSURL.URLWithString_(SETTINGS_URL)))
+        if not self.window.isVisible():  # already open: keep anything half-typed in it
+            self.web.loadRequest_(NSURLRequest.requestWithURL_(NSURL.URLWithString_(SETTINGS_URL)))
         self.window.makeKeyAndOrderFront_(None)
         AppKit.NSApp.activateIgnoringOtherApps_(True)
 
@@ -118,7 +120,7 @@ class AppDelegate(NSObject):
         self.login_item.setState_(autostart.PLIST.exists())
 
     def applicationShouldHandleReopen_hasVisibleWindows_(self, _app, _visible):
-        self.showWindow_(None)  # the icon was double-clicked while already running
+        self.showWindow_(None)  # the Dock icon was clicked, or the app opened again while running
         return True
 
     def applicationWillTerminate_(self, _notification):
@@ -130,7 +132,7 @@ class AppDelegate(NSObject):
 
 def main() -> None:
     app = AppKit.NSApplication.sharedApplication()
-    app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)  # no Dock icon
+    app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyRegular)  # in the Dock and Command-Tab
     delegate = AppDelegate.alloc().init()
     app.setDelegate_(delegate)
     app.run()

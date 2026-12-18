@@ -18,7 +18,6 @@ BUNDLE(
     bundle_identifier="io.github.ryu915.sidedeck",
     info_plist={
         "CFBundleShortVersionString": "0.1.0",
-        "LSUIElement": True,  # lives in the menu bar, not the Dock
         "NSHighResolutionCapable": True,
         # macOS shows these sentences when it asks for permission.
         "NSAppleEventsUsageDescription": "Sidedeck controls Spotify and other apps when you tap a button on your phone.",
