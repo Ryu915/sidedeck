@@ -120,8 +120,11 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weigh
 .note-row strong { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-row time { flex: none; color: var(--quiet); font-size: .8rem; }
 .notes.editing { padding-left: 8px; }
-.editing header p { flex: 1; min-width: 0; font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notes textarea { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: 0; padding: 2px 8px 14px 10px; background: none; color: inherit; font: inherit; font-size: 1.1rem; line-height: 1.5; caret-color: var(--accent); scrollbar-width: none; tab-size: 4; overscroll-behavior-y: contain; }
+.note-head { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-left: 2px; }
+.note-head strong, .note-head p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-head strong { font-size: .95rem; font-weight: 600; line-height: 1.3; }
+.note-head p { font-size: .72rem; line-height: 1.3; }
+.notes textarea { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: 0; padding: 2px 8px 14px 10px; background: none; color: inherit; font: inherit; font-size: var(--note-size, 18px); line-height: 1.5; caret-color: var(--accent); scrollbar-width: none; tab-size: 4; overscroll-behavior-y: contain; }
 .notes textarea::placeholder { color: var(--quiet); }
 .notes:has(.borrowing) { box-shadow: 0 0 calc(12px + 22px * var(--glow)) color-mix(in srgb, var(--accent) 50%, transparent); }
 

@@ -216,6 +216,9 @@ export default function Settings() {
         <label className="line">Size<input type="range" min={28} max={72} value={settings.iconSize}
           onChange={(e) => change({ iconSize: Number(e.target.value) })} /><output>{settings.iconSize}</output></label>
         <label className="line"><input type="checkbox" checked={settings.showNames} onChange={(e) => change({ showNames: e.target.checked })} />Show app names</label>
+        <h2>Notes</h2>
+        <label className="line">Text size<input type="range" min={12} max={32} value={settings.noteSize}
+          onChange={(e) => change({ noteSize: Number(e.target.value) })} /><output>{settings.noteSize}</output></label>
         <h2>Accent colour</h2>
         <div className="swatches">{Object.entries(ACCENTS).map(([name, colour]) => (
           <button key={name} aria-label={name} aria-pressed={settings.accent === colour} style={{ background: colour }} onClick={() => change({ accent: colour })} />))}

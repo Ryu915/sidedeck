@@ -23,7 +23,7 @@ The messages and song shown are made up.
 - Live CPU, chip temperature, memory, storage, battery and network figures
 - Read whole WhatsApp notifications, clear them one by one, and see the unread count
 - Keeps the phone's screen on
-- Set up screens, apps, panels, icon size and colours from a settings page on the Mac
+- Set up screens, apps, panels, icon and note text sizes, and colours from a settings page on the Mac
 - Open chosen Mac apps with one tap
 - Pair by QR code, and reconnect automatically
 
@@ -75,7 +75,7 @@ Scan the code under **Pair a phone** with the phone's camera. Tap the page once,
 Follow the steps under **Notion** in Sidedeck's window, then switch on **Notion notes** for a screen. Notion's free plan is enough.
 
 Tap **+** for a new note, or open one and tap its text. Your Mac's keyboard then types on the phone, until you press Esc,
-switch app or click something on the Mac. The first line is the title. Notes with tables, images or other special content are
+switch app or click something on the Mac. The first line is the title, shown at the top. Notes with tables, images or other special content are
 read-only, so that Sidedeck can't damage them.
 
 ### Updating
