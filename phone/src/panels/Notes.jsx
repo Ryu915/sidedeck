@@ -175,8 +175,8 @@ export default function Notes({ state, keyboard, active, send }) {
     </section>
   )
   return (
-    <section className="glass notes" aria-label="Notes">
-      <header><h2>Notes</h2>
+    <section className="glass notes" aria-label="Notion">
+      <header><h2>Notion</h2>
         {connected && <button className="icon-button" aria-label="New note" disabled={Boolean(opening)} onClick={add}><Plus size={21} /></button>}</header>
       {!connected ? <p className="quiet">To keep notes here, connect Notion in Sidedeck on your Mac.</p> : <>
         {error && <p className="quiet">{error}</p>}

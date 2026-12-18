@@ -219,6 +219,19 @@ def test_anything_unusual_is_not_plain(markdown):
     assert not is_plain(markdown)
 
 
+@pytest.mark.parametrize("markdown, text", [
+    ("one<br />two", "one\ntwo"), ("one<br>two<br/>three", "one\ntwo\nthree"), ("> a<br />b", "> a\n> b"),
+    ("keep `<br />` as code", "keep `<br />` as code"), (r"typed \<br />", "typed <br />"),
+])
+def test_line_breaks_inside_a_paragraph_are_plain(markdown, text):
+    assert is_plain(markdown)
+    assert from_markdown(markdown) == text
+
+
+def test_a_line_break_in_a_list_item_is_not_plain():
+    assert not is_plain("- a<br />b")
+
+
 def test_bare_links_are_plain():
     assert is_plain("see <https://a.com/b>")
     assert from_markdown("see <https://a.com/b>") == "see https://a.com/b"

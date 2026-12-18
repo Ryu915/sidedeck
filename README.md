@@ -72,7 +72,7 @@ Scan the code under **Pair a phone** with the phone's camera. Tap the page once,
 
 ### 4. Connect Notion, if you want notes
 
-Follow the steps under **Notion** in Sidedeck's window, then switch on **Notion notes** for a screen. Notion's free plan is enough.
+Follow the steps under **Notion** in Sidedeck's window, then switch on the **Notion** panel for a screen. Notion's free plan is enough.
 
 Tap **+** for a new note, or open one and tap its text. Your Mac's keyboard then types on the phone, until you press Esc,
 switch app or click something on the Mac. The first line is the title, shown at the top. Notes with tables, images or other special content are

@@ -136,6 +136,7 @@ FENCE = re.compile(r"(`{3,}|~{3,})")
 LIST = re.compile(r"\s*([-*+]|\d+[.)])(\s|$)")
 LITERAL = re.compile(r"(`[^`]+`|https?://[^\s>)]+)")  # code and links are never escaped
 BARE_LINK = re.compile(r"<(https?://[^>\s]+)>")
+BREAK = re.compile(r"(?<!\\)<br\s*/?>")  # Shift-Return in Notion: a new line inside a paragraph
 # Things a plain text box can't show faithfully: tags, sums, images, citations.
 SPECIAL = re.compile(r"(?<!\\)(<[a-zA-Z/]|\$|!\[|\[\^)")
 
@@ -198,6 +199,8 @@ def from_markdown(markdown: str) -> str:
         elif kind not in ("code", "fence"):
             line = re.sub(r"(?<!\\)\\$", "", line)  # a line break inside a paragraph
             line = BARE_LINK.sub(r"\1", line)
+            if kind in ("text", "quote"):
+                line = _outside_literals(lambda s: BREAK.sub("\n> " if kind == "quote" else "\n", s), line)
             line = _outside_literals(lambda s: re.sub(r"\\([<>$])", r"\1", s), line)
         lines.append(line)
     return "\n".join(lines)
@@ -210,6 +213,8 @@ def is_plain(markdown: str) -> bool:
             continue
         if kind == "text" and (line[0].isspace() or line.startswith("|")):
             return False  # nested inside something, or a table
+        if kind in ("text", "quote"):
+            line = BREAK.sub("", line)  # shown as a new line; a list item can't hold one
         if SPECIAL.search(LITERAL.sub("", BARE_LINK.sub("", line))):
             return False
     return True
