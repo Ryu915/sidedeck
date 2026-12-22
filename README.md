@@ -14,7 +14,7 @@ The messages and song shown are made up.
 - Several screens you swipe between, each with its own quick apps and panels
 - Notes kept in Notion, typed on the phone with the Mac's keyboard
 - Play, pause, skip, seek, shuffle and repeat for the Spotify desktop app
-- Restart Spotify and carry on from the same place
+- Restart Spotify and carry on from the same place, or have it restart by itself when an ad plays
 - Live song title, artist and cover
 - Mac volume, mute, lock, screen off, screenshots and screen recording
 - Tap an app icon again to move through its windows, across Chrome profiles too

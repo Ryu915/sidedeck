@@ -97,6 +97,7 @@ def check(new: dict, defaults: dict) -> dict:
         "playerSide": settings["playerSide"],
         "keepAwake": bool(settings["keepAwake"]),
         "cursorEdge": settings["cursorEdge"],
+        "restartOnAds": bool(settings["restartOnAds"]),
     }
 
 

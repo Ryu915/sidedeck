@@ -15,5 +15,6 @@
   "glow": 50,
   "playerSide": "right",
   "keepAwake": true,
-  "cursorEdge": "right"
+  "cursorEdge": "right",
+  "restartOnAds": false
 }
