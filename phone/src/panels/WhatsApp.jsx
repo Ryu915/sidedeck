@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { X } from 'lucide-react'
+import { Ellipsis, X } from 'lucide-react'
 import Dialog from '../Dialog'
 
 const clock = (time) => new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -23,6 +23,7 @@ export default function WhatsApp({ state, send }) {
                 <time>{clock(m.time)}</time>
                 <p>{m.text}</p>
               </button>
+              <button className="icon-button more" aria-label={`Read the whole message from ${m.sender}`} onClick={() => setReading(m)}><Ellipsis size={19} /></button>
               <button className="icon-button dismiss" aria-label={`Clear message from ${m.sender}`} onClick={() => dismiss(m)}><X size={17} /></button>
             </li>))}</ul>
         ) : <p className="quiet">No new messages</p>}

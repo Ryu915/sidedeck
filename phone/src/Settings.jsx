@@ -219,6 +219,9 @@ export default function Settings() {
         <h2>Notion panel</h2>
         <label className="line">Text size<input type="range" min={12} max={32} value={settings.noteSize}
           onChange={(e) => change({ noteSize: Number(e.target.value) })} /><output>{settings.noteSize}</output></label>
+        <h2>WhatsApp panel</h2>
+        <label className="line">Text size<input type="range" min={12} max={28} value={settings.messageSize}
+          onChange={(e) => change({ messageSize: Number(e.target.value) })} /><output>{settings.messageSize}</output></label>
         <h2>Accent colour</h2>
         <div className="swatches">{Object.entries(ACCENTS).map(([name, colour]) => (
           <button key={name} aria-label={name} aria-pressed={settings.accent === colour} style={{ background: colour }} onClick={() => change({ accent: colour })} />))}
