@@ -103,6 +103,7 @@ export default function Deck({ apps, connected, notice, send, shown, children })
   const { pages, index, go, onScroll } = useScreens(screens, shown)
   const style = {
     '--accent': look.accent, '--icon': `${look.iconSize}px`, '--note-size': `${look.noteSize ?? 18}px`,
+    '--message-size': `${look.messageSize ?? 15}px`,
     '--glass': look.glass / 100, '--glow': look.glow / 100,
   }
   const many = screens.length > 1

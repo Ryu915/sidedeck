@@ -219,10 +219,15 @@ export default function Settings() {
         <h2>Notion panel</h2>
         <label className="line">Text size<input type="range" min={12} max={32} value={settings.noteSize}
           onChange={(e) => change({ noteSize: Number(e.target.value) })} /><output>{settings.noteSize}</output></label>
+        <h2>WhatsApp panel</h2>
+        <label className="line">Text size<input type="range" min={12} max={28} value={settings.messageSize}
+          onChange={(e) => change({ messageSize: Number(e.target.value) })} /><output>{settings.messageSize}</output></label>
         <h2>Accent colour</h2>
         <div className="swatches">{Object.entries(ACCENTS).map(([name, colour]) => (
           <button key={name} aria-label={name} aria-pressed={settings.accent === colour} style={{ background: colour }} onClick={() => change({ accent: colour })} />))}
           <label>Custom<input type="color" value={settings.accent} onChange={(e) => change({ accent: e.target.value })} /></label></div>
+        <h2>Spotify</h2>
+        <label className="line"><input type="checkbox" checked={settings.restartOnAds} onChange={(e) => change({ restartOnAds: e.target.checked })} />Restart it when an ad plays, so it moves on to the next song</label>
         <h2>Phone screen</h2>
         <label className="line"><input type="checkbox" checked={settings.keepAwake} onChange={(e) => change({ keepAwake: e.target.checked })} />Keep it on while Sidedeck is open</label>
         <h2>Mac cursor</h2>

@@ -242,7 +242,7 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
 def make_plugins(settings: Settings) -> list[Plugin]:
     return [
         Look(settings),
-        Spotify(),
+        Spotify(settings),
         System(),
         Media(),
         Stats(),

@@ -76,6 +76,9 @@ def check(new: dict, defaults: dict) -> dict:
     note_size = settings["noteSize"]
     if isinstance(note_size, bool) or not isinstance(note_size, int) or not 12 <= note_size <= 32:
         raise ValueError("Note text size must be from 12 to 32")
+    message_size = settings["messageSize"]
+    if isinstance(message_size, bool) or not isinstance(message_size, int) or not 12 <= message_size <= 28:
+        raise ValueError("Message text size must be from 12 to 28")
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(settings["accent"])):
         raise ValueError("Accent must be a colour like #2bb3ff")
     for name in ("glass", "glow"):
@@ -91,12 +94,14 @@ def check(new: dict, defaults: dict) -> dict:
         "iconSize": size,
         "showNames": bool(settings["showNames"]),
         "noteSize": note_size,
+        "messageSize": message_size,
         "accent": settings["accent"],
         "glass": settings["glass"],
         "glow": settings["glow"],
         "playerSide": settings["playerSide"],
         "keepAwake": bool(settings["keepAwake"]),
         "cursorEdge": settings["cursorEdge"],
+        "restartOnAds": bool(settings["restartOnAds"]),
     }
 
 

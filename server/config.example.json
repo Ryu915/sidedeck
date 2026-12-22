@@ -10,10 +10,12 @@
   "iconSize": 40,
   "showNames": false,
   "noteSize": 18,
+  "messageSize": 15,
   "accent": "#2bb3ff",
   "glass": 70,
   "glow": 50,
   "playerSide": "right",
   "keepAwake": true,
-  "cursorEdge": "right"
+  "cursorEdge": "right",
+  "restartOnAds": false
 }

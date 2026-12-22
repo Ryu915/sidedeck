@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Music2, Pause, Play, Repeat, RotateCw, Shuffle, SkipBack, SkipForward } from 'lucide-react'
+import { Music2, RotateCw } from 'lucide-react'
+import { NextIcon, PauseIcon, PlayIcon, PreviousIcon, RepeatIcon, ShuffleIcon } from './playerIcons'
 import Slider from '../Slider'
 import Volume from '../Volume'
 
@@ -28,7 +29,7 @@ export default function Spotify({ state, system, send }) {
   if (!state.title) {
     const closed = state.status === 'closed'
     return (
-      <section className="glass player idle" aria-label="Spotify">
+      <section className="glass player spotify idle" aria-label="Spotify">
         <h1>{state.error ? 'Spotify needs attention' : closed ? 'Spotify is closed' : 'Nothing playing'}</h1>
         <p className="quiet">{state.error ?? 'Start something on your Mac, or carry on from here.'}</p>
         {!state.error && <button className="wide" onClick={() => tap('playpause')}>{closed ? 'Open and play' : 'Play'}</button>}
@@ -37,7 +38,7 @@ export default function Spotify({ state, system, send }) {
     )
   }
   return (
-    <section className="glass player" aria-label="Spotify">
+    <section className="glass player spotify" aria-label="Spotify">
       <div className="now">
         <div className="cover">{state.art ? <img src={state.art} alt="" /> : <Music2 size={40} aria-hidden />}</div>
         <div className="song">
@@ -52,12 +53,12 @@ export default function Spotify({ state, system, send }) {
         <div className="times"><span>{clock(position)}</span><span>{clock(state.duration)}</span></div>
       </div>
       <div className="transport">
-        <button aria-label="Shuffle" aria-pressed={state.shuffle} onClick={() => tap('shuffle')}><Shuffle size={19} /></button>
-        <button aria-label="Previous" onClick={() => tap('previous')}><SkipBack size={25} fill="currentColor" /></button>
+        <button className="toggle" aria-label="Shuffle" aria-pressed={state.shuffle} onClick={() => tap('shuffle')}><ShuffleIcon size={22} /></button>
+        <button aria-label="Previous" onClick={() => tap('previous')}><PreviousIcon size={26} /></button>
         <button className="play" aria-label={playing ? 'Pause' : 'Play'} onClick={() => tap('playpause')}>
-          {playing ? <Pause size={27} fill="currentColor" /> : <Play size={27} fill="currentColor" />}</button>
-        <button aria-label="Next" onClick={() => tap('next')}><SkipForward size={25} fill="currentColor" /></button>
-        <button aria-label="Repeat" aria-pressed={state.repeat} onClick={() => tap('repeat')}><Repeat size={19} /></button>
+          {playing ? <PauseIcon size={26} /> : <PlayIcon size={26} />}</button>
+        <button aria-label="Next" onClick={() => tap('next')}><NextIcon size={26} /></button>
+        <button className="toggle" aria-label="Repeat" aria-pressed={state.repeat} onClick={() => tap('repeat')}><RepeatIcon size={22} /></button>
       </div>
       <Volume state={system} send={send} />
     </section>

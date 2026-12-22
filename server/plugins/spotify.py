@@ -6,10 +6,13 @@ This isn't Spotify's Web API, so it needs no Premium and no developer account.
 import threading
 import time
 
-from mac import MacError, open_app, run_applescript
+from config import Settings
+from mac import MacError, open_out_of_sight, run_applescript
 from plugins.base import Plugin, to_int
 
 SEPARATOR = "\x1f"  # a character that never appears in song names
+AD_CHECK_GAP = 2  # seconds between checks for an ad, when that's switched on
+AD_RESTART_GAP = 60  # at most one restart a minute, in case the ads keep coming
 
 # Asks for everything in one go, because starting AppleScript is the slow part.
 # "is running" comes first: talking to a closed app would open it.
@@ -55,8 +58,9 @@ def parse_state(output: str) -> dict:
 class Spotify(Plugin):
     name = "spotify"
 
-    def __init__(self) -> None:
+    def __init__(self, settings: Settings | None = None) -> None:
         super().__init__()
+        self.settings = settings
         self.actions = {
             "playpause": lambda _: tell("playpause"),
             "next": lambda _: tell("next track"),
@@ -69,6 +73,35 @@ class Spotify(Plugin):
         self.restarting: dict | None = None  # what to show on the phone meanwhile
         self.restart_lock = threading.Lock()
         self.restarted_at = float("-inf")
+        self.ad_restarted_at = float("-inf")
+        self.closing = threading.Event()
+
+    def start(self, push) -> None:
+        # Its own thread, so ads are skipped even while no phone is connected.
+        threading.Thread(target=self.watch_for_ads, daemon=True).start()
+
+    def stop(self) -> None:
+        self.closing.set()
+
+    def watch_for_ads(self) -> None:
+        while not self.closing.wait(AD_CHECK_GAP):
+            try:
+                self.skip_ad()
+            except MacError:
+                pass  # Spotify is busy or closing, so try again next time
+
+    def skip_ad(self) -> bool:
+        """If switched on, restart Spotify when an ad plays. It then moves on to the next song."""
+        if not (self.settings and self.settings.values["restartOnAds"]) or self.restarting:
+            return False
+        if time.monotonic() - self.ad_restarted_at < AD_RESTART_GAP:
+            return False
+        now = self.read()
+        if now["status"] != "playing" or not now["isAd"]:
+            return False
+        self.ad_restarted_at = time.monotonic()
+        self.restart()
+        return True
 
     def seek(self, value) -> None:
         # The phone sends milliseconds, but Spotify expects seconds here.
@@ -98,7 +131,7 @@ class Spotify(Plugin):
             if before["status"] != "closed":
                 tell("quit")
                 self.wait_until_closed()
-            open_app("Spotify", background=True)
+            open_out_of_sight("Spotify", "com.spotify.client")
             return self.resume(before)
         finally:
             self.restarting = None

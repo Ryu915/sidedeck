@@ -29,10 +29,10 @@ class FakeSpotify:
         self.reopens_with = reopens_with
         self.log = []
         monkeypatch.setattr(spotify, "run_applescript", self.script)
-        monkeypatch.setattr(spotify, "open_app", self.open)
+        monkeypatch.setattr(spotify, "open_out_of_sight", lambda name, _bundle_id: self.open(name))
         monkeypatch.setattr(spotify.time, "sleep", lambda _: None)
 
-    def open(self, _name, background=False):
+    def open(self, _name):
         self.log.append("open")
         self.status, self.track, self.position = "paused", self.reopens_with, 0
 
@@ -75,6 +75,37 @@ def test_restart_just_opens_a_closed_app(monkeypatch):
     app = FakeSpotify(monkeypatch, status="closed")
     spotify.Spotify().actions["restart"](None)
     assert app.log == ["open"] and app.status == "paused"
+
+
+@pytest.fixture
+def ads_on(tmp_path):
+    settings = Settings(tmp_path / "config.json")
+    settings.save({**settings.values, "restartOnAds": True})
+    return settings
+
+
+def test_an_ad_restarts_spotify_once_a_minute_at_most(monkeypatch, ads_on):
+    app = FakeSpotify(monkeypatch, reopens_with="spotify:track:b")
+    app.track = "spotify:ad:x"
+    plugin = spotify.Spotify(ads_on)
+    assert plugin.skip_ad() is True
+    assert app.log == ["quit", "open"] and app.status == "playing"
+    app.track = "spotify:ad:y"  # another ad straight away
+    assert plugin.skip_ad() is False
+    assert app.log == ["quit", "open"]
+
+
+@pytest.mark.parametrize("track, status, switched_on", [
+    ("spotify:track:a", "playing", True),  # a song
+    ("spotify:ad:x", "paused", True),  # a paused ad
+    ("spotify:ad:x", "playing", False),  # the setting is off
+])
+def test_spotify_is_left_alone(monkeypatch, tmp_path, ads_on, track, status, switched_on):
+    app = FakeSpotify(monkeypatch, status)
+    app.track = track
+    plugin = spotify.Spotify(ads_on if switched_on else Settings(tmp_path / "off.json"))
+    assert plugin.skip_ad() is False
+    assert app.log == []
 
 
 def test_spotify_closed():
