@@ -19,6 +19,7 @@ from mac import MacError
 from pairing import get_token, is_valid, print_qr, qr_svg, reset_token
 from plugins.base import Plugin
 from plugins.cursor import Cursor
+from plugins.desktops import Desktops
 from plugins.keyboard import Keyboard
 from plugins.launcher import Launcher
 from plugins.look import Look
@@ -160,6 +161,21 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
         finally:
             leave(phone)
 
+    def paired(request: Request) -> None:
+        """Allow only a paired phone. It sends its token in a header, so it never sits in an address."""
+        header = request.headers.get("authorization", "")
+        if not is_valid(header.removeprefix("Bearer "), token):
+            raise HTTPException(401)
+
+    @app.get("/desktops/{space_id}.jpg", dependencies=[Depends(paired)])
+    def desktop_picture(space_id: int) -> Response:
+        desktops = by_name.get("desktops")
+        picture = desktops.picture(space_id) if desktops else None
+        if not picture:
+            raise HTTPException(404)
+        # Pictures show what's on your screen, so the phone mustn't keep them.
+        return Response(picture, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
     @app.get("/icons/{name}")
     def icon(name: str) -> FileResponse:
         launcher = by_name.get("launcher")
@@ -227,6 +243,15 @@ def create_app(plugins: list[Plugin], token: str, settings: Settings | None = No
             permissions.open_page(name)
             return {}
 
+        @app.get("/api/desktops", dependencies=[Depends(mac_only)])
+        def list_desktops() -> list[dict]:
+            """For naming desktops in settings."""
+            desktops = by_name.get("desktops")
+            try:
+                return desktops.read() if desktops else []
+            except MacError as error:
+                raise HTTPException(503, str(error))
+
         @app.get("/api/icon/{name}", dependencies=[Depends(mac_only)])
         def any_icon(name: str) -> FileResponse:
             path = Launcher.make_icon(name) if name in installed_apps() else None
@@ -249,6 +274,7 @@ def make_plugins(settings: Settings) -> list[Plugin]:
         WhatsApp(),
         Launcher(settings),
         Cursor(settings),
+        Desktops(settings),
         Notes(),
         Keyboard(),
     ]

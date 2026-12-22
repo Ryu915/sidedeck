@@ -23,13 +23,14 @@ def settings(tmp_path):
 
 
 def test_saved_settings_survive_a_restart(settings):
-    settings.save({"screens": [screen(apps=["Notion", "Notion"]), screen(id="b")], "iconSize": 50, "noteSize": 24, "messageSize": 20})
+    settings.save({"screens": [screen(apps=["Notion", "Notion"]), screen(id="b")], "iconSize": 50, "noteSize": 24, "messageSize": 20, "desktopSize": 220})
     again = Settings(settings.path)
     assert [s["id"] for s in again.values["screens"]] == ["a", "b"]
     assert again.values["screens"][0]["apps"] == ["Notion"]
     assert again.values["iconSize"] == 50
     assert again.values["noteSize"] == 24
     assert again.values["messageSize"] == 20
+    assert again.values["desktopSize"] == 220
 
 
 def test_settings_from_before_screens_become_the_first_screen(tmp_path):
@@ -44,7 +45,7 @@ def test_settings_from_before_screens_become_the_first_screen(tmp_path):
 
 
 @pytest.mark.parametrize("bad", [
-    {"iconSize": 500}, {"iconSize": "big"}, {"noteSize": 11}, {"noteSize": 33}, {"noteSize": True}, {"messageSize": 11}, {"messageSize": 29}, {"accent": "red; }"}, {"screens": []}, {"screens": "x"},
+    {"iconSize": 500}, {"iconSize": "big"}, {"noteSize": 11}, {"noteSize": 33}, {"noteSize": True}, {"messageSize": 11}, {"messageSize": 29}, {"desktopSize": 99}, {"desktopSize": 321}, {"accent": "red; }"}, {"screens": []}, {"screens": "x"},
     {"screens": [screen(apps=["../x"])]}, {"screens": [screen(panels=1)]}, {"screens": [screen(name=5)]},
     {"screens": [screen(id="../x")]}, {"screens": [screen(), screen()]}, {"screens": [screen(id=str(i)) for i in range(11)]},
     {"cursorEdge": "top"}, {"glass": 101}, {"playerSide": "up"},
@@ -77,3 +78,12 @@ def test_others_cannot_see_or_change_settings(settings, base_url, client):
         assert c.get("/api/pairing.svg").status_code == 403
         assert c.put("/api/permissions/files").status_code == 403
     assert settings.values["iconSize"] == 40
+
+
+def test_quick_apps_stay_on_screens_saved_before_they_could_be_hidden(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps({"screens": [screen(panels={"spotify": True}), screen(id="b", panels={"apps": False})]}))
+    first, second = Settings(path).values["screens"]
+    assert first["panels"]["apps"] is True and first["panels"]["spotify"] is True
+    assert first["panels"]["desktops"] is False  # other new panels start off
+    assert second["panels"]["apps"] is False

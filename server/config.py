@@ -3,7 +3,6 @@
 import json
 import re
 import sys
-from collections.abc import Iterable
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -20,6 +19,8 @@ APP_FOLDERS = [
     Path.home() / "Applications",
 ]
 MAX_SCREENS = 10
+MAX_DESKTOP_NAMES = 100
+MAX_DESKTOP_NAME = 24
 
 
 def installed_apps() -> list[str]:
@@ -27,7 +28,7 @@ def installed_apps() -> list[str]:
     return sorted(names, key=str.lower)
 
 
-def check_screens(screens: object, panel_names: Iterable[str]) -> list[dict]:
+def check_screens(screens: object, default_panels: dict[str, bool]) -> list[dict]:
     """Each screen has its own name, quick apps and panels. The phone swipes between them."""
     if not isinstance(screens, list) or not 1 <= len(screens) <= MAX_SCREENS:
         raise ValueError(f"Have from 1 to {MAX_SCREENS} screens")
@@ -49,10 +50,25 @@ def check_screens(screens: object, panel_names: Iterable[str]) -> list[dict]:
             "id": key,
             "name": name.strip() or "Screen",
             "apps": list(dict.fromkeys(apps)),  # removes repeats and keeps the order
-            "panels": {panel: bool(panels.get(panel, False)) for panel in panel_names},
+            # A panel added since the screen was saved starts as it would on a new Mac,
+            # so the quick apps don't vanish from screens saved before they could be hidden.
+            "panels": {panel: bool(panels.get(panel, on)) for panel, on in default_panels.items()},
         })
     if len({screen["id"] for screen in clean}) != len(clean):
         raise ValueError("Two screens have the same id")
+    return clean
+
+
+def check_desktop_names(names: object) -> dict[str, str]:
+    """Your names for desktops, keyed by macOS's id for each, so a name follows its desktop when you move it."""
+    if not isinstance(names, dict) or len(names) > MAX_DESKTOP_NAMES:
+        raise ValueError(f"Name up to {MAX_DESKTOP_NAMES} desktops")
+    clean = {}
+    for key, name in names.items():
+        if not re.fullmatch(r"[\w-]{1,80}", key) or not isinstance(name, str) or len(name) > MAX_DESKTOP_NAME:
+            raise ValueError(f"Desktop names can have up to {MAX_DESKTOP_NAME} characters")
+        if name.strip():
+            clean[key] = name.strip()
     return clean
 
 
@@ -79,6 +95,9 @@ def check(new: dict, defaults: dict) -> dict:
     message_size = settings["messageSize"]
     if isinstance(message_size, bool) or not isinstance(message_size, int) or not 12 <= message_size <= 28:
         raise ValueError("Message text size must be from 12 to 28")
+    desktop_size = settings["desktopSize"]
+    if isinstance(desktop_size, bool) or not isinstance(desktop_size, int) or not 100 <= desktop_size <= 320:
+        raise ValueError("Desktop size must be from 100 to 320")
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", str(settings["accent"])):
         raise ValueError("Accent must be a colour like #2bb3ff")
     for name in ("glass", "glow"):
@@ -95,6 +114,7 @@ def check(new: dict, defaults: dict) -> dict:
         "showNames": bool(settings["showNames"]),
         "noteSize": note_size,
         "messageSize": message_size,
+        "desktopSize": desktop_size,
         "accent": settings["accent"],
         "glass": settings["glass"],
         "glow": settings["glow"],
@@ -102,6 +122,7 @@ def check(new: dict, defaults: dict) -> dict:
         "keepAwake": bool(settings["keepAwake"]),
         "cursorEdge": settings["cursorEdge"],
         "restartOnAds": bool(settings["restartOnAds"]),
+        "desktopNames": check_desktop_names(settings["desktopNames"]),
     }
 
 
