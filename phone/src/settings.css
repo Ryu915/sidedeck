@@ -40,3 +40,6 @@
 .settings form { display: grid; gap: 12px; }
 .settings .steps { list-style: decimal; padding-left: 20px; color: var(--quiet); }
 .settings .steps li { display: list-item; min-height: 0; border: 0; padding: 3px 0; }
+.settings .desktop-name b { min-width: 2ch; text-align: right; color: var(--quiet); }
+.settings .desktop-name input { width: 11em; height: 36px; }
+.settings .desktop-name small { flex: 1; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

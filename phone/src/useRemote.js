@@ -14,6 +14,9 @@ function loadToken() {
   return localStorage.getItem(TOKEN_KEY)
 }
 
+/** For requests outside the connection, like desktop pictures. */
+export const getToken = () => localStorage.getItem(TOKEN_KEY)
+
 /** Connects to the Mac, reconnects when the link drops, and shares the latest state. */
 export function useRemote() {
   const [token, setToken] = useState(loadToken)

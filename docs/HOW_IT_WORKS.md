@@ -110,6 +110,14 @@ to the main loop, which puts it in a queue. If several positions are waiting, on
 `windows.py` asks whether the app is in front. If not, it opens it. If it is, it reads the app's Window menu through
 Accessibility, finds the ticked window, and clicks the one after it. It expects English, because it finds the menu by name.
 
+**How does the Desktops panel work?**
+macOS calls desktops "spaces", and offers apps no way to list them. `desktops.py` uses the functions Mission Control uses,
+through `ctypes`: one lists each display's spaces in order, another says which space each window is on. A picture of a desktop
+is its windows drawn together where they sit, shrunk to a small JPEG. The phone fetches pictures from `/desktops/<id>.jpg` with its
+token in a header, and only when a picture changes. Tapping a desktop presses its "Switch to Desktop N" shortcut if that's turned
+on, or Control and an arrow once per desktop in between. Names are saved against each desktop's own id, so they follow it when
+you rearrange desktops. Like the temperature, these functions aren't documented, so an update could change them.
+
 **Where does the temperature come from?**
 Sensors on the chip, averaged. `temperature.py` uses `ctypes` to call C functions in macOS. They aren't documented by Apple,
 so if an update removes them, the reading is hidden and everything else carries on.

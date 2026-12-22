@@ -44,34 +44,32 @@ def run_applescript(script: str, *args: str) -> str:
     return _run(["osascript", "-e", script, *args])
 
 
-def open_app(name: str, background: bool = False, hidden: bool = False) -> None:
-    """background keeps you in the app you're using. hidden also keeps its window out of
-    sight, so macOS doesn't take you to the desktop it's on. Clicking its Dock icon shows it."""
-    _run(["open", *(["-g"] if background else []), *(["-j"] if hidden else []), "-a", name])
+def open_app(name: str, background: bool = False) -> None:
+    _run(["open", *(["-g"] if background else []), "-a", name])
 
 
-def open_out_of_sight(name: str, bundle_id: str, watch: float = 5.0) -> None:
-    """Open an app hidden, and keep you where you are.
+def open_without_switching(name: str, bundle_id: str, watch: float = 5.0) -> None:
+    """Open an app in the background, and keep you on the desktop you're on.
 
-    Some apps, like Spotify, ignore "open hidden" and bring themselves forward as they
-    start. If the app is assigned to a desktop, macOS then slides over to it. So for a
-    few seconds, hide it whenever it shows and hand the front back to the app you were
-    using. You may see a quick slide there and back. Its Dock icon shows it again.
+    Some apps, like Spotify, bring themselves forward as they start, whatever they're
+    asked. If the app is assigned to a desktop, macOS then slides over to it. So for a
+    few seconds, hand the front back to the app you were using whenever it takes it.
+    You may see a quick slide there and back.
     """
     import AppKit  # imported here because it only exists on macOS
 
     before = AppKit.NSWorkspace.sharedWorkspace().frontmostApplication()
-    open_app(name, background=True, hidden=True)
+    open_app(name, background=True)
     if before is None or before.bundleIdentifier() == bundle_id:
-        return  # you were using it, so leave it showing
-    pulled_at = None  # when it last came forward, until you're sent back
+        return  # you were using it, so stay with it
+    pulled_at = None  # when it came forward, until you're sent back
+    was_active = False
     deadline = time.monotonic() + watch
     while time.monotonic() < deadline:
-        for app in AppKit.NSRunningApplication.runningApplicationsWithBundleIdentifier_(bundle_id):
-            if app.isActive():
-                pulled_at = time.monotonic()
-            if not app.isHidden():
-                app.hide()
+        active = any(app.isActive() for app in AppKit.NSRunningApplication.runningApplicationsWithBundleIdentifier_(bundle_id))
+        if active and not was_active:
+            pulled_at = time.monotonic()
+        was_active = active
         # macOS finishes sliding to its desktop a moment after it comes forward. Going back
         # sooner is undone by the slide, so wait until it has settled.
         if pulled_at and time.monotonic() - pulled_at > SETTLE:

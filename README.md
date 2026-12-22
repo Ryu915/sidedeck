@@ -18,6 +18,7 @@ The messages and song shown are made up.
 - Live song title, artist and cover
 - Mac volume, mute, lock, screen off, screenshots and screen recording
 - Tap an app icon again to move through its windows, across Chrome profiles too
+- See your desktops, with a picture of each and your own names for them, and tap one to go there
 - Push the Mac's cursor past the screen edge to use it on the phone
 - Media keys for other apps, such as YouTube in a browser
 - Live CPU, chip temperature, memory, storage, battery and network figures
@@ -59,8 +60,8 @@ If it isn't in the list macOS shows, click **+** and choose it from Applications
 
 | Permission | Used for |
 |---|---|
-| Accessibility | Unread count, lock, media keys, window switching, the cursor and typing notes |
-| Screen Recording | Screenshots and recordings |
+| Accessibility | Unread count, lock, media keys, window and desktop switching, the cursor and typing notes |
+| Screen Recording | Screenshots, recordings and desktop pictures |
 | Full Disk Access | WhatsApp notifications |
 
 Each is optional, and only its own features stop working without it. Full Disk Access is broad, so skip it if you

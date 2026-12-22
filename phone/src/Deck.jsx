@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Maximize, Minimize } from 'lucide-react'
+import Desktops from './panels/Desktops'
 import Launcher from './panels/Launcher'
 import Notes from './panels/Notes'
 import Spotify from './panels/Spotify'
@@ -7,18 +8,19 @@ import Stats from './panels/Stats'
 import System from './panels/System'
 import WhatsApp from './panels/WhatsApp'
 
-/** Hides the browser's bars. Browsers only allow this after a tap. */
-function FullScreenButton() {
+/** Hides the browser's bars. Browsers only allow this after a tap.
+ * With onlyToEnter, it disappears once the phone is full screen, for screens without quick apps. */
+function FullScreenButton({ onlyToEnter = false }) {
   const [full, setFull] = useState(Boolean(document.fullscreenElement))
   useEffect(() => {
     const update = () => setFull(Boolean(document.fullscreenElement))
     document.addEventListener('fullscreenchange', update)
     return () => document.removeEventListener('fullscreenchange', update)
   }, [])
-  if (!document.fullscreenEnabled) return null
+  if (!document.fullscreenEnabled || (onlyToEnter && full)) return null
   const toggle = () => full ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})
   return (
-    <button className="icon-button" aria-label={full ? 'Leave full screen' : 'Full screen'} onClick={toggle}>
+    <button className={`icon-button ${onlyToEnter ? 'floating' : ''}`} aria-label={full ? 'Leave full screen' : 'Full screen'} onClick={toggle}>
       {full ? <Minimize size={18} /> : <Maximize size={18} />}
     </button>
   )
@@ -33,24 +35,29 @@ function Screen({ screen, apps, active, current, send }) {
     <Notes state={apps.notes} keyboard={apps.keyboard} active={active} send={send} />
   // Notes get a side of their own when there's room, or share with the messages.
   const ownSide = panels.whatsapp && !panels.spotify
-  const middle = panels.whatsapp || controls || panels.stats || panels.notes
+  // Desktops take the right-hand side if it's free, or join the middle.
+  const desktops = panels.desktops && apps.desktops && <Desktops state={apps.desktops} send={send} />
+  const desktopsInMiddle = panels.desktops && (panels.spotify || (ownSide && panels.notes))
+  const middle = panels.whatsapp || controls || panels.stats || panels.notes || desktopsInMiddle
   return (
     // "inert" keeps the screens you can't see out of reach of keyboards and screen readers.
-    <section className="columns" aria-label={screen.name} inert={!current}>
-      <div className="glass dock">
+    <section className={`columns ${panels.apps ? '' : 'no-dock'}`} aria-label={screen.name} inert={!current}>
+      {panels.apps ? <div className="glass dock">
         <Launcher apps={screen.apps} showNames={look.showNames} send={send} />
         <FullScreenButton />
-      </div>
+      </div> : <FullScreenButton onlyToEnter />}
       {middle && <div className="middle">
         {panels.whatsapp && whatsapp && <WhatsApp state={whatsapp} send={send} />}
         {!ownSide && notes}
         {controls && <System state={system} showSystem={panels.system} showMedia={panels.media}
           showVolume={panels.system && !panels.spotify} send={send} />}
         {panels.stats && stats && <Stats state={stats} />}
+        {desktopsInMiddle && desktops}
       </div>}
       {ownSide && notes}
+      {!desktopsInMiddle && desktops}
       {panels.spotify && spotify && <Spotify state={spotify} system={system} send={send} />}
-      {!middle && !panels.spotify && <p className="quiet empty">Choose panels for {screen.name} in Sidedeck on your Mac.</p>}
+      {!middle && !panels.spotify && !panels.desktops && <p className="quiet empty">Choose panels for {screen.name} in Sidedeck on your Mac.</p>}
     </section>
   )
 }
@@ -103,7 +110,7 @@ export default function Deck({ apps, connected, notice, send, shown, children })
   const { pages, index, go, onScroll } = useScreens(screens, shown)
   const style = {
     '--accent': look.accent, '--icon': `${look.iconSize}px`, '--note-size': `${look.noteSize ?? 18}px`,
-    '--message-size': `${look.messageSize ?? 15}px`,
+    '--message-size': `${look.messageSize ?? 15}px`, '--desktop-size': `${look.desktopSize ?? 150}px`,
     '--glass': look.glass / 100, '--glow': look.glow / 100,
   }
   const many = screens.length > 1

@@ -10,6 +10,12 @@ const SAMPLE = {
     { id: 1, sender: 'Sam', text: 'Are we still on for tonight?', time: Date.now() },
     { id: 2, sender: 'Alex', group: 'Weekend', text: 'Found a place with parking', time: Date.now() - 600000 },
   ] },
+  desktops: { desktops: [
+    { id: 1, key: 'a', display: 1, number: 1, current: true, apps: ['Google Chrome'], title: 'Inbox', name: '', picture: null },
+    { id: 2, key: 'b', display: 1, number: 2, current: false, apps: ['Code', 'Terminal'], title: 'main.py', name: 'Work', picture: null },
+    { id: 3, key: 'c', display: 1, number: 3, current: false, apps: ['Spotify'], title: '', name: 'Music', picture: null },
+    { id: 4, key: 'd', display: 1, number: 4, current: false, apps: [], title: '', name: '', picture: null },
+  ] },
   notes: { connected: true, open: null, notes: [
     { id: 'a', title: 'Shopping', edited: Date.now() },
     { id: 'b', title: 'Ideas for the weekend', edited: Date.now() - 900000 },

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Plus, Trash2, X } from 'lucide-react'
 import './settings.css'
 
-const PANELS = { spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion' }
+const PANELS = { apps: 'Quick apps', spotify: 'Spotify', whatsapp: 'WhatsApp notifications', system: 'Mac controls', media: 'Media keys', stats: 'Stats', notes: 'Notion', desktops: 'Desktops' }
 const MAX_SCREENS = 10 // must match config.py
 const ACCENTS = { 'Electric blue': '#2bb3ff', Ice: '#a8e4ff', Mint: '#4df0c0', Amber: '#ffb347', White: '#ffffff' }
 
@@ -17,8 +17,8 @@ const AppIcon = ({ name }) => (
 )
 
 const PERMISSIONS = {
-  accessibility: ['Accessibility', 'Lock, media keys, window switching, cursor, typing notes and unread count'],
-  screen: ['Screen Recording', 'Screenshots and recordings'],
+  accessibility: ['Accessibility', 'Lock, media keys, window and desktop switching, cursor, typing notes and unread count'],
+  screen: ['Screen Recording', 'Screenshots, recordings and desktop pictures'],
   files: ['Full Disk Access', 'WhatsApp messages'],
 }
 
@@ -97,6 +97,31 @@ function Notion() {
   )
 }
 
+/** Your own names for desktops. macOS has none, so they're kept in Sidedeck's settings. */
+function DesktopNames({ names, change }) {
+  const [desktops, setDesktops] = useState(null)
+  const [message, setMessage] = useState('')
+  const load = () => fetch('/api/desktops').then(async (response) => {
+    const body = await response.json()
+    if (!response.ok) throw new Error(body.detail)
+    setDesktops(body)
+    setMessage('')
+  }).catch((error) => setMessage(error.message))
+  useEffect(() => { load() }, [])
+  return <>
+    <p className="quiet">Shown on the Desktops panel. A name stays with its desktop when you rearrange them.</p>
+    {desktops && <ul>{desktops.map((d) => (
+      <li key={d.key} className="desktop-name">
+        <b>{d.fullScreen ? '⤢' : d.number}</b>
+        <input type="text" maxLength={24} aria-label={`Name for desktop ${d.number ?? d.apps[0]}`}
+          placeholder={d.fullScreen ? (d.apps[0] ?? 'Full screen') : `Desktop ${d.number}`}
+          value={names[d.key] ?? ''} onChange={(e) => change({ ...names, [d.key]: e.target.value })} />
+        <small>{d.apps.join(', ') || 'Empty'}</small>
+      </li>))}</ul>}
+    <div className="line"><button className="text" onClick={load}>Refresh the list</button><span role="status">{message}</span></div>
+  </>
+}
+
 /** Tabs to pick the screen you're changing, plus its name, place and removal. */
 function Screens({ screens, screen, select, change }) {
   const [confirming, setConfirming] = useState(false)
@@ -111,7 +136,7 @@ function Screens({ screens, screen, select, change }) {
     const fresh = {
       id: Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => n.toString(16).padStart(2, '0')).join(''),
       name: `Screen ${screens.length + 1}`, apps: [],
-      panels: { ...Object.fromEntries(Object.keys(PANELS).map((key) => [key, false])), spotify: true, system: true },
+      panels: { ...Object.fromEntries(Object.keys(PANELS).map((key) => [key, false])), apps: true, spotify: true, system: true },
     }
     change([...screens, fresh])
     pick(fresh.id)
@@ -222,6 +247,9 @@ export default function Settings() {
         <h2>WhatsApp panel</h2>
         <label className="line">Text size<input type="range" min={12} max={28} value={settings.messageSize}
           onChange={(e) => change({ messageSize: Number(e.target.value) })} /><output>{settings.messageSize}</output></label>
+        <h2>Desktops panel</h2>
+        <label className="line">Size<input type="range" min={100} max={320} step={10} value={settings.desktopSize}
+          onChange={(e) => change({ desktopSize: Number(e.target.value) })} /><output>{settings.desktopSize}</output></label>
         <h2>Accent colour</h2>
         <div className="swatches">{Object.entries(ACCENTS).map(([name, colour]) => (
           <button key={name} aria-label={name} aria-pressed={settings.accent === colour} style={{ background: colour }} onClick={() => change({ accent: colour })} />))}
@@ -237,6 +265,7 @@ export default function Settings() {
           </select></label>
       </section>
       <section><h2>Notion</h2><Notion /></section>
+      <section><h2>Desktop names</h2><DesktopNames names={settings.desktopNames ?? {}} change={(next) => change({ desktopNames: next })} /></section>
       <section><h2>Pair a phone</h2><Pairing /></section>
       <section><h2>Permissions</h2><Permissions /></section>
     </main>
