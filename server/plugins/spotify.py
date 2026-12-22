@@ -7,7 +7,7 @@ import threading
 import time
 
 from config import Settings
-from mac import MacError, open_out_of_sight, run_applescript
+from mac import MacError, open_without_switching, run_applescript
 from plugins.base import Plugin, to_int
 
 SEPARATOR = "\x1f"  # a character that never appears in song names
@@ -131,7 +131,7 @@ class Spotify(Plugin):
             if before["status"] != "closed":
                 tell("quit")
                 self.wait_until_closed()
-            open_out_of_sight("Spotify", "com.spotify.client")
+            open_without_switching("Spotify", "com.spotify.client")
             return self.resume(before)
         finally:
             self.restarting = None

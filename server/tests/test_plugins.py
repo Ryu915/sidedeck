@@ -29,7 +29,7 @@ class FakeSpotify:
         self.reopens_with = reopens_with
         self.log = []
         monkeypatch.setattr(spotify, "run_applescript", self.script)
-        monkeypatch.setattr(spotify, "open_out_of_sight", lambda name, _bundle_id: self.open(name))
+        monkeypatch.setattr(spotify, "open_without_switching", lambda name, _bundle_id: self.open(name))
         monkeypatch.setattr(spotify.time, "sleep", lambda _: None)
 
     def open(self, _name):
